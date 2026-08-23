@@ -120,6 +120,13 @@ class App {
             "CIRCULAR AUDIO": [
                 { name: 'Polar Wave', id: 'caw_wave' },
                 { name: 'Sunburst', id: 'caw_sunburst' }
+            ],
+            "CODROPS": [
+                { name: 'Kaleidoscope', id: 'cav_kaleido' },
+                { name: 'Dense Bloom', id: 'cav_bloom' },
+                { name: 'Orbit Points', id: 'cav_orbit' },
+                { name: 'Bezier Storm', id: 'cav_bezier' },
+                { name: 'Polygon Swarm', id: 'cav_polygon' }
             ]
         };
 
