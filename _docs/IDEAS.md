@@ -4,6 +4,20 @@ Bold, non-conformist feature ideas. All respect the zero-build, neo-brutalist, Z
 
 ---
 
+> **Status note.** Two of these now have working precedent in the codebase, which
+> lowers the cost of building them properly:
+>
+> - **#3 Ghost** — `MilkWave` already keeps a ring buffer of the last N frames'
+>   geometry at decaying opacity (modes 2/3/5 need it to stand in for MilkDrop's
+>   feedback buffer). The retain-and-fade mechanism exists; generalising it is the work.
+> - **#7 Gravity Field** — the `cav_*` set already treats the pointer as a live
+>   per-frame input, with a `pointermove` listener wired through `P5Sketch` and torn
+>   down in `dispose()`. That plumbing is the reusable half.
+>
+> Nothing else here has been started.
+
+---
+
 ## 1. Audio Fingerprint Identity
 When a track loads, VIZIA analyzes its BPM, key, and spectral signature and generates a unique visual fingerprint — a permanent glyph/sigil rendered in the corner. Same song always produces the same sigil. It's your song's face. Unexpected and deeply personal.
 

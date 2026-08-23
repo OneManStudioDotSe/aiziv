@@ -18,9 +18,16 @@ This document serves as the foundational guide for any AI or developer working o
 ## 3. UI/UX Mandate: The "Zen" Machine
 - **Non-Intrusive**: The visualization is the hero. The UI must always support **Zen Mode** (automatic minimization on inactivity).
 - **Responsive Animations**: Use mechanical, cubic-bezier transitions for panel movements. Avoid "bouncy" or "cutesy" spring animations.
-- **Consistency**: All new visualizers MUST implement the `setParams(params, palette)` pattern defined in `CONTROLS.md`.
+- **Consistency**: All new visualizers MUST implement the `setParams(params, palette)` pattern defined in `_docs/CONTROLS.md`.
 
 ## 4. Architectural Patterns
-- **Modular Visualizers**: Each visualizer is a class in `js/visualizers/` with `init`, `update`, and `dispose` methods.
+- **Modular Visualizers**: Each visualizer is a class in `js/visualizers/` with `init`, `update`, `setParams` and `dispose` methods. Register it in `app.js`'s `groups` table — a file alone will not appear in the UI.
+- **Shared Engines**: Logic common to a family of visualizers belongs in `js/core/`, not copied per file. `BaseVisualizer` provides audio/color/speed/dispose helpers; `MilkWave`, `WaveJS`, `PolarChart` and `P5Sketch` back the four ported sets.
+- **Declarative Cameras**: New visualizers should ship a `static descriptor` so `CameraManager` can position the camera, rather than doing it inside `init()`.
 - **Centralized Audio**: All FFT and Waveform data must flow through the `AudioEngine` class to ensure minimal latency and single-source-of-truth.
-- **Dual Camera Support**: Support both `PerspectiveCamera` (for 3D Geometry) and `OrthographicCamera` (for 2D Recreations like the Preziotte set).
+- **Dual Camera Support**: Support both `PerspectiveCamera` (for 3D Geometry) and `OrthographicCamera` (for the 2D sets — Preziotte, MilkDrop, wave.js, circular audio and Codrops).
+
+## 5. Fidelity Mandate: Ported Visualizers
+- Ports keep their original's **constants and coordinate space** verbatim; convert once at the boundary rather than re-tuning numbers into world units.
+- Quirks of the original are **preserved and commented**, not silently corrected. Where a deviation is unavoidable (no feedback buffer, no offline decode, mono analyser), document it at the site and in `CLAUDE.md`.
+- Ported sets still obey the palette and background mandates: they take the app's PALETTE, not their source's hardcoded colors.

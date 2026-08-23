@@ -89,14 +89,15 @@ New visualizers should ship a descriptor. Camera presets live in `CameraManager`
 `PRESETS` table (`front-3d`, `close-up-3d`, `elevated-3d`, `isometric-3d`,
 `diagonal-3d`, `top-down`, `wide-3d`, `front-2d`, `close-2d`).
 
-### BaseVisualizer (available, not yet adopted)
+### BaseVisualizer (adopted by the ported sets)
 
 `js/core/BaseVisualizer.js` offers `getFreqBin()`, `getFreqBand()` (named bands from
 sub-bass to high), `getSpeedFactor()`, `getLerpSpeed()`, `getPaletteColor()`,
 `lerpColor()`, and `track()`/`_disposeTracked()` for automatic cleanup.
-The 8 `milk_*` visualizers extend it (via `MilkWave`) and the 10 `wjs_*` ones do too
-(via `WaveJS`), and the 5 `cav_*` ones do (via `P5Sketch`); the other 18 still
-duplicate this logic inline.
+**25 of 41 extend it**: all 8 `milk_*` (via `MilkWave`), all 10 `wjs_*` (via
+`WaveJS`), both `caw_*` directly, and all 5 `cav_*` (via `P5Sketch`). The other 16
+duplicate this logic inline — `sphere`, `neon_cube`, `torus`, `bars`,
+`oscilloscope`, `starfield`, `plasma`, `liquid`, `voxels`, and all 7 `prez_*`.
 Prefer extending it in new code; don't retrofit existing visualizers unprompted.
 
 ### MilkDrop wave modes
@@ -252,8 +253,8 @@ activity restores them. This must never break.
 | CIRCULAR AUDIO | Polar Wave, Sunburst | `caw_wave`, `caw_sunburst` |
 | CODROPS | Kaleidoscope, Dense Bloom, Orbit Points, Bezier Storm, Polygon Swarm | `cav_kaleido`, `cav_bloom`, `cav_orbit`, `cav_bezier`, `cav_polygon` |
 
-Per-visualizer speed and palette mappings are tabulated in `_docs/CONTROLS.md`
-(that table still covers only the 9 non-Preziotte entries).
+Per-visualizer speed and palette mappings for all 41 are tabulated in
+`_docs/CONTROLS.md`, with the source coefficients.
 
 ## Shared Parameters
 
@@ -270,5 +271,19 @@ Palette and background tables are defined in `app.js`'s constructor.
 - OrbitControls are not touch-optimized for mobile
 - No fullscreen API integration
 - Parameters are global — no per-visualizer memory
-- `README.md` and `_docs/CONTROLS.md` predate the 16-visualizer count and the
-  `js/core/` layer; treat this file as the current source of truth
+- `AudioEngine` has a single mono analyser, so `milk_dual` draws two identical
+  strips rather than two channels (see the MilkDrop notes)
+- SPEED is inert for `prez_equal` and `prez_hexgrid` — neither has a time-varying
+  term. Documented in `_docs/CONTROLS.md`; not a bug to "fix" unprompted
+
+## Documentation map
+
+All four docs are current as of the 41-visualizer count. Keep them that way:
+
+- `CLAUDE.md` (this file) — architecture, contracts, per-port fidelity notes
+- `GEMINI.md` — the non-negotiable design/technical mandates
+- `_docs/CONTROLS.md` — parameter contract + speed/palette mapping for all 41
+- `README.md` — public-facing overview, run instructions, credits
+
+Adding a visualizer means four edits: the file itself, the `app.js` registry, a
+`_docs/CONTROLS.md` row, and the registry tables here and in `README.md`.
