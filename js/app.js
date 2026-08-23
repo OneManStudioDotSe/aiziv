@@ -116,6 +116,10 @@ class App {
                 { name: 'Turntable', id: 'wjs_turntable' },
                 { name: 'Square', id: 'wjs_square' },
                 { name: 'Arcs', id: 'wjs_arcs' }
+            ],
+            "CIRCULAR AUDIO": [
+                { name: 'Polar Wave', id: 'caw_wave' },
+                { name: 'Sunburst', id: 'caw_sunburst' }
             ]
         };
 
