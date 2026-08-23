@@ -104,6 +104,18 @@ class App {
                 { name: 'Diagonal', id: 'prez_diagonal' },
                 { name: 'Icosahedron', id: 'prez_icosa' },
                 { name: 'Hex Grid', id: 'prez_hexgrid' }
+            ],
+            "WAVE.JS": [
+                { name: 'Wave', id: 'wjs_wave' },
+                { name: 'Lines', id: 'wjs_lines' },
+                { name: 'Cubes', id: 'wjs_cubes' },
+                { name: 'Circles', id: 'wjs_circles' },
+                { name: 'Glob', id: 'wjs_glob' },
+                { name: 'Flower', id: 'wjs_flower' },
+                { name: 'Shine', id: 'wjs_shine' },
+                { name: 'Turntable', id: 'wjs_turntable' },
+                { name: 'Square', id: 'wjs_square' },
+                { name: 'Arcs', id: 'wjs_arcs' }
             ]
         };
 
