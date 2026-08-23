@@ -86,6 +86,16 @@ class App {
                 { name: 'Liquid Surface', id: 'liquid' },
                 { name: 'Voxel Pulse', id: 'voxels' }
             ],
+            "MILKDROP": [
+                { name: 'Circular Wave', id: 'milk_circle' },
+                { name: 'Spiral Osc', id: 'milk_spiral' },
+                { name: 'Centered Spiro', id: 'milk_spiro' },
+                { name: 'Spiro Pulse', id: 'milk_spiro_pulse' },
+                { name: 'Script', id: 'milk_script' },
+                { name: 'Complex Explosion', id: 'milk_complex' },
+                { name: 'Angled Wave', id: 'milk_angled' },
+                { name: 'Dual Channel', id: 'milk_dual' }
+            ],
             "PREZIOTTE": [
                 { name: 'Circle', id: 'prez_circle' },
                 { name: 'Chop', id: 'prez_chop' },

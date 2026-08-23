@@ -166,15 +166,18 @@ button:disabled, .vol-segment.disabled { opacity: 0.3; cursor: not-allowed !impo
 /* Visuals Header & Row */
 #visuals-header { text-align: right; padding: 0.3rem 0.75rem; background: var(--panel-bg); }
 #visuals-header span { font-size: 0.55rem; font-weight: 900; color: #888; letter-spacing: 2px; }
-.category-row { display: flex; background: var(--panel-bg); border-top: 1px solid #ddd; }
-.category-item { display: flex; flex-direction: column; padding: 0.4rem 0.75rem; cursor: pointer; border-right: 1px solid #ddd; width: 140px; }
+.category-row { display: flex; flex-wrap: wrap; background: var(--panel-bg); border-top: 1px solid #ddd; }
+/* 4 per row: 8 categories no longer squeeze each other's labels into overflow. */
+.category-item { display: flex; flex-direction: column; padding: 0.4rem 0.75rem; cursor: pointer; border-right: 1px solid #ddd; border-top: 1px solid #ddd; flex: 1 1 25%; min-width: 0; }
+.category-row .category-item:nth-child(-n+4) { border-top: none; }
 .category-item:last-child { border-right: none; }
 .category-name { font-size: 0.6rem; font-weight: 900; margin-bottom: 0.1rem; text-transform: uppercase; text-align: left; }
 .category-number { font-family: var(--font-mono); font-size: 0.55rem; color: #aaa; text-align: left; }
 .category-item.active .category-name { color: var(--accent-color); }
 
 /* Sub Areas */
-.sub-visuals-area { max-height: 0; overflow: hidden; transition: max-height 0.4s cubic-bezier(0.25, 1, 0.5, 1), padding 0.4s; background: #fcfcfc; display: flex; gap: 1rem; will-change: max-height; }
+/* wraps so a 10-entry group isn't clipped by the overflow:hidden used for the transition */
+.sub-visuals-area { max-height: 0; overflow: hidden; transition: max-height 0.4s cubic-bezier(0.25, 1, 0.5, 1), padding 0.4s; background: #fcfcfc; display: flex; flex-wrap: wrap; align-content: flex-start; column-gap: 1rem; row-gap: 0.5rem; will-change: max-height; }
 .sub-visuals-area.expanded { max-height: 100px; padding: 0.75rem; border-top: 1px solid #ddd; }
 .sub-item { display: flex; flex-direction: column; cursor: pointer; gap: 0.1rem; opacity: 0; animation: subItemFadeIn 0.3s forwards; }
 @keyframes subItemFadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
