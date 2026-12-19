@@ -16,6 +16,9 @@ scene.background = new THREE.Color(0xf0f0f0);
 scene.add(new THREE.AmbientLight(0xffffff, 0.5));
 const cameraManager = new CameraManager(canvas);
 
+// Visualizers that want a camera get "no camera" here, so the test never asks for permission.
+if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('Not available in the smoke test', 'NotAllowedError'));
+
 // --- Helpers -------------------------------------------------------------
 
 const logged = [];

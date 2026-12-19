@@ -19,6 +19,12 @@ export const VISUALIZERS = [
 
     { id: 'liquid',        name: 'Liquid Surface',  group: 'EXPERIMENTAL', load: () => import('./liquid.js') },
     { id: 'voxels',        name: 'Voxel Pulse',     group: 'EXPERIMENTAL', load: () => import('./voxels.js') },
+    { id: 'exp_mirror',    name: 'Mirror Me',       group: 'EXPERIMENTAL', load: () => import('./exp_mirror.js') },
+    { id: 'exp_fingerpaint', name: 'Finger Paint',  group: 'EXPERIMENTAL', load: () => import('./exp_fingerpaint.js') },
+    { id: 'exp_breeder',   name: 'Breeder',         group: 'EXPERIMENTAL', load: () => import('./exp_breeder.js') },
+    { id: 'exp_timestack', name: 'Time Stack',      group: 'EXPERIMENTAL', load: () => import('./exp_timestack.js') },
+    { id: 'exp_poster',    name: 'Poster',          group: 'EXPERIMENTAL', load: () => import('./exp_poster.js') },
+    { id: 'exp_type',      name: 'Type',            group: 'EXPERIMENTAL', load: () => import('./exp_type.js') },
 
     { id: 'prez_circle',   name: 'Circle',          group: 'PREZIOTTE',    load: () => import('./prez_circle.js') },
     { id: 'prez_chop',     name: 'Chop',            group: 'PREZIOTTE',    load: () => import('./prez_chop.js') },

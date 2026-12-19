@@ -53,10 +53,12 @@ class App {
             onAutoToggle: () => this.toggleAuto(),
             onShapeChange: (name) => this.setShape(name),
             onRemix: (on) => this.remix(on),
+            onText: (text) => this.host.setText(text),
         });
         this.auto = new AutoRotate({ min: TIMINGS.autoRotateMin, max: TIMINGS.autoRotateMax });
         window.addEventListener('keydown', (e) => {
             if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+            if (e.target.closest?.('textarea, [contenteditable], input:not([type="range"])')) return; // typing, not a shortcut
             if (e.key === 'r' || e.key === 'R') this.toggleAuto();
             if (e.key === 'm' || e.key === 'M') this.remix(true);
         });
@@ -114,6 +116,7 @@ class App {
         this.visualsPanel.showControls();
         this.visualsPanel.setShapes(this.host.shapes, this.host.active?.shape);
         this.visualsPanel.setRemix(this.host.canRemix, this.host.remixed);
+        this.visualsPanel.setText(this.host.text);
         this.family = getVisualizer(id).group;
         this.applyParams(this.settings.get(this.family));
     }

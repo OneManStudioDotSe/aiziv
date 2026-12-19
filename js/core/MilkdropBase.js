@@ -30,6 +30,8 @@ const _to = new THREE.Color();
  *     warp: `vec2 warp(vec2 src, vec2 p, float rad, float ang) { return src; }`,
  *     bake: `vec3 bake(vec3 col, vec2 uv, vec2 p) { return col; }`,   // baked into the feedback
  *     comp: `vec3 comp(vec2 uv, vec2 p) { return texture2D(uMain, uv).rgb; }`,
+ *     comp4: `vec4 comp4(vec2 uv, vec2 p) { ... }`,  // instead of comp: exact color + coverage, no glow/ink rules
+ *     uniforms: () => ({ uMine: { value: 0 } }),   // extra uniforms, declared in the GLSL above
  *   }
  *   setup()        create waves and shapes with this.addWave() / this.addShape()
  *   frame(s)       every frame: set this.motion and move the waves/shapes.
@@ -158,6 +160,28 @@ export class MilkdropBase extends BaseVisualizer {
         return !this.isDarkBackground && !isVivid(hex) ? 0xffffff : hex;
     }
 
+    /** A pointer event's position in image coordinates ({ x, y }); only meaningful on the flat 2D shape. */
+    pointerToP(event) {
+        const rect = this.renderer.domElement.getBoundingClientRect();
+        return {
+            x: (((event.clientX - rect.left) / rect.width) * 2 - 1) * this.aspect,
+            y: 1 - ((event.clientY - rect.top) / rect.height) * 2,
+        };
+    }
+
+    /** Copies the newest feedback frame into a render target (any size). */
+    copyFrameTo(target) {
+        const renderer = this.renderer;
+        const keep = renderer.getRenderTarget();
+        const b = this._blurMaterial.uniforms;
+        b.uSource.value = this._targets[0].texture;
+        b.uStep.value.set(0, 0); // zero step: the blur shader is a plain copy
+        this._passQuad.material = this._blurMaterial;
+        renderer.setRenderTarget(target);
+        renderer.render(this._passScene, this._quadCamera);
+        renderer.setRenderTarget(keep);
+    }
+
     // --- Remix (called by VisualizerHost) ------------------------------------
 
     /**
@@ -243,6 +267,7 @@ export class MilkdropBase extends BaseVisualizer {
             uMirror: { value: 0 },
             uBackground: { value: new THREE.Vector3() },
         };
+        Object.assign(shared, preset.uniforms?.()); // a preset's own uniforms; it declares them in its GLSL
         this._u = shared;
 
         // Offscreen pieces. They aren't under this.root, so onDispose() frees them.
@@ -583,7 +608,7 @@ ${COMMON}
 uniform vec2 uTile;
 uniform float uRelief, uMirror;
 uniform vec3 uBackground;
-${preset.comp}
+${preset.comp4 ?? preset.comp}
 
 void main() {
     vec2 uv = 1.0 - abs(mod(vUv * uTile, 2.0) - 1.0); // mirrored tiling; identity when uTile is 1
@@ -601,6 +626,13 @@ void main() {
         }
         uv = toUv(q);
     }
+${preset.comp4 ? COMP4_MAIN : COMP_MAIN}
+    if (uRelief > 0.0 && coverage < 0.03) discard; // empty relief shouldn't hide what's behind it
+    gl_FragColor *= uFade;
+}`;
+
+// Light on black: brightness is coverage, with glow on dark backgrounds and ink on light ones.
+const COMP_MAIN = /* glsl */ `
     vec3 col = max(comp(uv, toP(uv)), 0.0);
     float top = max(col.r, max(col.g, col.b));
     float coverage = clamp(top, 0.0, 1.0);
@@ -616,10 +648,13 @@ void main() {
         gl_FragColor = vec4(shown * coverage, coverage);
     } else {
         gl_FragColor = linearToOutputTexel(vec4(min(col, 1.0), coverage));
-    }
-    if (uRelief > 0.0 && coverage < 0.03) discard; // empty relief shouldn't hide what's behind it
-    gl_FragColor *= uFade;
-}`;
+    }`;
+
+// The preset decides the exact color and how much of the background it covers.
+const COMP4_MAIN = /* glsl */ `
+    vec4 flat4 = comp4(uv, toP(uv));
+    float coverage = clamp(flat4.a, 0.0, 1.0);
+    gl_FragColor = vec4(linearToOutputTexel(vec4(max(flat4.rgb, 0.0), 1.0)).rgb * coverage, coverage);`;
 
 const BLUR_FRAGMENT = /* glsl */ `
 precision highp float;

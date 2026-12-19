@@ -8,12 +8,13 @@ import { byId, h, setPressed } from './dom.js';
  * Callbacks: onSelect(id), onParamChange(key, value), onAutoToggle().
  */
 export class VisualsPanel {
-    constructor({ groups, palettes, backgrounds, speedSteps, params, onSelect, onParamChange, onAutoToggle, onShapeChange, onRemix }) {
+    constructor({ groups, palettes, backgrounds, speedSteps, params, onSelect, onParamChange, onAutoToggle, onShapeChange, onRemix, onText }) {
         this.groups = groups;
         this.onSelect = onSelect;
         this.onAutoToggle = onAutoToggle;
         this.onShapeChange = onShapeChange;
         this.onRemix = onRemix;
+        this.onText = onText;
         this.onParamChange = onParamChange;
         this.activeId = null;
         this.openGroup = null;
@@ -67,6 +68,12 @@ export class VisualsPanel {
     setRemix(available, on) {
         this.remixGroup.classList.toggle('hidden', !available);
         setPressed(this.remixOff, !on);
+    }
+
+    /** Shows the TEXT box with this value; null hides it (the visualizer takes no text). */
+    setText(value) {
+        this.textGroup.classList.toggle('hidden', value === null);
+        if (value !== null && document.activeElement !== this.textInput) this.textInput.value = value;
     }
 
     showControls() {
@@ -188,6 +195,19 @@ export class VisualsPanel {
         ]);
         this.remixGroup.classList.add('hidden');
 
+        this.textInput = h('input', {
+            type: 'text',
+            class: 'text-box',
+            maxLength: 24,
+            spellcheck: false,
+            autocomplete: 'off',
+            'aria-label': 'Seed text',
+            title: 'The word this visualizer is built from. You can also drop an image or SVG on the page.',
+        });
+        this.textInput.addEventListener('input', () => this.onText?.(this.textInput.value));
+        this.textGroup = group('TEXT', 'step-selector', [this.textInput]);
+        this.textGroup.classList.add('hidden');
+
         this.el.controls.replaceChildren(h('div', { class: 'controls-row' }, [
             group('SPEED', 'step-selector', speed),
             group('PALETTE', 'palette-selector', palette),
@@ -195,6 +215,7 @@ export class VisualsPanel {
             group('AUTO', 'step-selector', [this.autoButton]),
             this.shapeGroup,
             this.remixGroup,
+            this.textGroup,
         ]));
     }
 

@@ -1,6 +1,6 @@
 # VIZIA — Audio Visualizer
 
-A high-performance, browser-native audio visualizer with 38 real-time WebGL visualizations driven by Web Audio API. Neo-brutalist UI design. Zero build tooling.
+A high-performance, browser-native audio visualizer with 44 real-time WebGL visualizations driven by Web Audio API. Neo-brutalist UI design. Zero build tooling.
 
 ## Project Structure
 
@@ -68,6 +68,15 @@ Adding a visualizer means one file plus one line in `registry.js`. Name and grou
 
 **Remix**: a visualizer with a `remix(on)` method gets REMIX buttons (NEW / OFF) and the M key. `MilkdropBase.remix()` rolls a random variation on top of the preset: extra zoom, spin, wobble, an off-center pivot, a mirror mode (left-right, four-way, kaleidoscope) and a rotated palette. It resets when the visualizer changes.
 
+**Experimental feedback visualizers** (`exp_*.js`) extend `MilkdropBase` and add input the engine doesn't have by default:
+- Mirror Me: the webcam (video only, never leaves the page; the camera stops on dispose). Falls back to a ring without one.
+- Finger Paint: pointer drags on the canvas paint and push the image (`pointerToP(event)`).
+- Breeder: four genomes in a 2×2 grid inside one shader. Click two tiles to breed four children, click one twice for full screen. Saved in localStorage (`vizia.breeder`).
+- Time Stack: recent frames (`copyFrameTo(target)`) shown as a stack of slices in 3D.
+- Poster: flat palette colors, black outlines and halftone, through `preset.comp4` (exact color + coverage instead of glow/ink).
+- Type: a word from the TEXT box (a visualizer with `setText(text)` gets one), or a dropped image/SVG, stamped into the feedback. Saved in localStorage (`vizia.seedText`).
+A preset can add uniforms with `preset.uniforms`, opt out of shapes (`static shapes = null`) and of remix (`static remixable = false`).
+
 **Fullscreen**: the last scene-controls button, or the F key, toggles fullscreen on the whole page. The button hides where the browser can't go fullscreen (iPhone Safari).
 
 ## Mandates (from GEMINI.md — non-negotiable)
@@ -85,7 +94,7 @@ Adding a visualizer means one file plus one line in `registry.js`. Name and grou
 | 3D GEOMETRY | Spectrum Sphere, Neon Glow Cube, Wireframe Torus |
 | CLASSIC | Waveform Bars, Oscilloscope |
 | PARTICLES | Hyper Speed (starfield), Plasma Dust |
-| EXPERIMENTAL | Liquid Surface, Voxel Pulse |
+| EXPERIMENTAL | Liquid Surface, Voxel Pulse, Mirror Me, Finger Paint, Breeder, Time Stack, Poster, Type |
 | PREZIOTTE | Circle, Chop, Equal, Spin, Diagonal, Icosahedron, Hex Grid |
 | MILKDROP | Tunnel, Spikeball, Mandala, Glowsticks, Paint Spill, Reaction, Liquid Fire, Starburst, Vortex, Echo Hall, Julia, Aurora, Cells, Ripple, Nebula, Scope, Skyline, Spiro, Fireflies, Hypno, Prism, Voice Paint |
 

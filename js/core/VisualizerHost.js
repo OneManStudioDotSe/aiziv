@@ -117,9 +117,18 @@ export class VisualizerHost extends EventTarget {
         });
     }
 
+    /** The active visualizer's seed text, or null if it doesn't take one. */
+    get text() {
+        return typeof this.active?.setText === 'function' ? (this.active.text ?? '') : null;
+    }
+
+    setText(text) {
+        if (this.text !== null) this._safely('setText', () => this.active.setText(text));
+    }
+
     /** True if the active visualizer can make random variations of itself. */
     get canRemix() {
-        return typeof this.active?.remix === 'function';
+        return typeof this.active?.remix === 'function' && this.active.constructor.remixable !== false;
     }
 
     get remixed() {

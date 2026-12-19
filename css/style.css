@@ -196,6 +196,8 @@ button:disabled { opacity: 0.3; cursor: not-allowed !important; filter: grayscal
 .step-box { width: 20px; height: 20px; border: 2px solid var(--border-color); background: white; cursor: pointer; display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 0.6rem; font-weight: 900; }
 .step-box.active { background: var(--accent-color); color: white; }
 .toggle-box { width: auto; min-width: 34px; padding: 0 6px; }
+.text-box { width: 150px; height: 20px; padding: 0 6px; border: 2px solid var(--border-color); border-radius: 0; background: white; font-family: var(--font-mono); font-size: 0.6rem; font-weight: 900; text-transform: uppercase; outline: none; }
+.text-box:focus { border-color: var(--accent-color); }
 .palette-selector { display: flex; gap: 8px; }
 .palette-box { width: 30px; height: 20px; border: 2px solid var(--border-color); cursor: pointer; display: flex; box-shadow: 2px 2px 0px var(--border-color); }
 .palette-box.active { transform: translate(1px, 1px); box-shadow: 1px 1px 0px var(--border-color); outline: 2px solid var(--accent-color); }
