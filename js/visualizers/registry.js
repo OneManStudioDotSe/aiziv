@@ -27,6 +27,21 @@ export const VISUALIZERS = [
     { id: 'prez_diagonal', name: 'Diagonal',        group: 'PREZIOTTE',    load: () => import('./prez_diagonal.js') },
     { id: 'prez_icosa',    name: 'Icosahedron',     group: 'PREZIOTTE',    load: () => import('./prez_icosa.js') },
     { id: 'prez_hexgrid',  name: 'Hex Grid',        group: 'PREZIOTTE',    load: () => import('./prez_hexgrid.js') },
+
+    { id: 'md_tunnel',     name: 'Tunnel',          group: 'MILKDROP',     load: () => import('./md_tunnel.js') },
+    { id: 'md_spikeball',  name: 'Spikeball',       group: 'MILKDROP',     load: () => import('./md_spikeball.js') },
+    { id: 'md_mandala',    name: 'Mandala',         group: 'MILKDROP',     load: () => import('./md_mandala.js') },
+    { id: 'md_glowsticks', name: 'Glowsticks',      group: 'MILKDROP',     load: () => import('./md_glowsticks.js') },
+    { id: 'md_paint',      name: 'Paint Spill',     group: 'MILKDROP',     load: () => import('./md_paint.js') },
+    { id: 'md_reaction',   name: 'Reaction',        group: 'MILKDROP',     load: () => import('./md_reaction.js') },
+    { id: 'md_fire',       name: 'Liquid Fire',     group: 'MILKDROP',     load: () => import('./md_fire.js') },
+    { id: 'md_starburst',  name: 'Starburst',       group: 'MILKDROP',     load: () => import('./md_starburst.js') },
+    { id: 'md_vortex',     name: 'Vortex',          group: 'MILKDROP',     load: () => import('./md_vortex.js') },
+    { id: 'md_echo',       name: 'Echo Hall',       group: 'MILKDROP',     load: () => import('./md_echo.js') },
+    { id: 'md_julia',      name: 'Julia',           group: 'MILKDROP',     load: () => import('./md_julia.js') },
+    { id: 'md_aurora',     name: 'Aurora',          group: 'MILKDROP',     load: () => import('./md_aurora.js') },
+    { id: 'md_cells',      name: 'Cells',           group: 'MILKDROP',     load: () => import('./md_cells.js') },
+    { id: 'md_ripple',     name: 'Ripple',          group: 'MILKDROP',     load: () => import('./md_ripple.js') },
 ];
 
 const byId = new Map();

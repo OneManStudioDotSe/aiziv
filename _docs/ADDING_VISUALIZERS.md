@@ -137,3 +137,32 @@ Perspective cameras get OrbitControls unless you set `orbit: false`; orthographi
 - Lit materials (`MeshStandardMaterial`, `MeshPhongMaterial`) share `Stage`'s ambient + directional key light. Keep `metalness` low (≤ 0.2): there's no environment map, so metal surfaces turn dark. Unlit `MeshBasicMaterial` ignores lights entirely.
 - When blending between palette colors, use `mixHue()` from `core/color.js`. `lerp()` turns complementary pairs grey in the middle, and `Color.lerpHSL()` takes the long way round the color wheel and turns blends into black or grey brown.
 - If `init()` throws, the previous visualizer keeps running. If `update()` throws, your visualizer is paused and the error is logged once.
+
+---
+
+## MilkDrop-style presets
+
+The MILKDROP family extends `MilkdropBase` (`js/core/MilkdropBase.js`) instead of `BaseVisualizer`. The engine keeps the previous frame, bends and fades it, draws new waves and shapes on top, and shows the result through a color shader. A preset is one small file:
+
+```js
+import { MilkdropBase } from '../core/MilkdropBase.js';
+
+export default class MyPreset extends MilkdropBase {
+    static preset = {
+        decay: 0.96,   // how much of the last frame survives
+        warp: `vec2 warp(vec2 src, vec2 p, float rad, float ang) { return src; }`,   // where each pixel comes from
+        bake: `vec3 bake(vec3 col, vec2 uv, vec2 p) { return col; }`,                // stays in the feedback
+        comp: `vec3 comp(vec2 uv, vec2 p) { return texture2D(uMain, uv).rgb; }`,     // final color only
+    };
+    setup() { this.line = this.addWave({ points: 128, width: 3 }); }
+    frame({ time, bass, beat, speed }) {
+        this.motion.zoom = 1.02;                       // also rot, dx, dy, cx, cy, sx, sy, warp
+        for (let i = 0; i < this.line.count; i++) this.line.set(i, x, y + this.waveAt(i / this.line.count));
+        this.paletteColor(0, this.line.color);
+    }
+}
+```
+
+On light backgrounds the engine switches to "ink" automatically (saturated color, white becomes black), so presets don't handle backgrounds themselves. Read audio with `this.waveAt(t)` and `this.specAt(t)`.
+
+`frame()` gets `bass`, `mid`, `treb` relative to their recent average (about 1 normally, higher on hits), `beat` (1 on a hit, fading), `isBeat`, `vol` and `time`. Coordinates run -1..1 vertically and -aspect..aspect horizontally. All parts are optional; see the file header and `md_tunnel.js` for the GLSL uniforms and helpers (`ramp()`, `rot2()`, `hash()`, `luma()`).

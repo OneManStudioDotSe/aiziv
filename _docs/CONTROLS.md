@@ -21,6 +21,7 @@ All three settings belong to the visualizer's family (its registry `group`), not
 | PARTICLES | 4 | Cyberpunk | Dark | Additive glow needs a dark sky. |
 | EXPERIMENTAL | 3 | Vizia Classic | Light | Lit solids read best on light. |
 | PREZIOTTE | 3 | Cyberpunk | Light | Bold flat shapes, poster style. |
+| MILKDROP | 3 | Cyberpunk | Dark | Feedback trails are light on black. |
 
 Changes made while a family's visualizer is showing stick to that family and are saved in localStorage (`vizia.settings.v1`, by palette/background name). A family without an entry starts from `DEFAULTS.params`.
 

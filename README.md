@@ -5,7 +5,7 @@
 ## 🚀 Features
 
 ### 1. Advanced 3D Engine
-- **16 Unique Visualizers**: Organized into categories like 3D Geometry, Particles, and Experimental.
+- **30 Unique Visualizers**: Organized into categories like 3D Geometry, Particles, Experimental and MilkDrop-style feedback presets.
 - **Preziotte Collection**: Exact 2D recreations of the iconic "Party Mode" visualizers using Orthographic projection.
 - **Dynamic Camera**: Full Orbit controls (Zoom, Pan, Rotate) plus manual mechanical scene controls with smooth ease-out transitions, in both 3D and 2D. Reset returns to each visualizer's own framing.
 
@@ -14,6 +14,7 @@
 - **Neo-brutalist Design**: Stark white/black themes, bold borders, and segmented mechanical controls.
 - **Per-Family Settings**: Speed, Palette and Background start from defaults chosen for each family of visualizations and are remembered per family between visits.
 - **Fullscreen**: One click in the scene controls, or press **F**.
+- **Auto-Rotate**: Toggle AUTO (or press **R**) to cycle through the current family on the beat, with MilkDrop presets morphing into each other.
 
 ### 3. Smart Audio Handling
 - **Microphone Input**: Live analysis with low-latency visualization.
@@ -61,3 +62,4 @@ Then open `http://localhost:8000`. To check that every visualizer mounts, animat
 | **PARTICLES** | Hyper Speed, Plasma Dust | `starfield`, `plasma` |
 | **EXPERIMENTAL** | Liquid Surface, Voxel Pulse | `liquid`, `voxels` |
 | **PREZIOTTE** | Circle, Chop, Equal, Spin, Diagonal, Icosahedron, Hex Grid | `prez_*` |
+| **MILKDROP** | Tunnel, Spikeball, Mandala, Glowsticks, Paint Spill, Reaction, Liquid Fire, Starburst, Vortex, Echo Hall, Julia, Aurora, Cells, Ripple | `md_*` |

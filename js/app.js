@@ -1,5 +1,6 @@
 import { BACKGROUNDS, DEFAULTS, FAMILY_DEFAULTS, PALETTES, SPEED_STEPS, TIMINGS } from './config.js';
 import { AudioEngine } from './core/AudioEngine.js';
+import { AutoRotate } from './core/AutoRotate.js';
 import { CameraManager } from './core/CameraManager.js';
 import { SettingsStore } from './core/SettingsStore.js';
 import { Stage } from './core/Stage.js';
@@ -49,6 +50,11 @@ class App {
             params: this.params,
             onSelect: (id) => this.selectVisualizer(id),
             onParamChange: (key, value) => this.setParam(key, value),
+            onAutoToggle: () => this.toggleAuto(),
+        });
+        this.auto = new AutoRotate({ min: TIMINGS.autoRotateMin, max: TIMINGS.autoRotateMax });
+        window.addEventListener('keydown', (e) => {
+            if ((e.key === 'r' || e.key === 'R') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) this.toggleAuto();
         });
         this.sceneControls = new SceneControls({ camera: this.camera });
         this.fullscreen = new FullscreenToggle({ button: byId('btn-fullscreen') });
@@ -73,7 +79,21 @@ class App {
         return BACKGROUNDS[this.params.background].color;
     }
 
+    toggleAuto() {
+        this.auto.enabled = !this.auto.enabled;
+        this.auto.reset();
+        this.visualsPanel.setAuto(this.auto.enabled);
+    }
+
+    /** Auto-rotate: another visualizer from the current family, never the same one twice in a row. */
+    rotate() {
+        const family = getGroups().find((g) => g.name === this.family);
+        const others = family?.visualizers.filter((v) => v.id !== this.host.activeId) ?? [];
+        if (others.length) this.selectVisualizer(others[Math.floor(Math.random() * others.length)].id);
+    }
+
     async selectVisualizer(id) {
+        this.auto.reset();
         const loaded = await this.host.load(id);
         this.visualsPanel.setActive(this.host.activeId);
         if (!loaded) return;
@@ -117,6 +137,7 @@ class App {
         frame.time += delta;
         frame.scaledTime += delta * this.params.speed;
 
+        if (this.auto.tick(delta, frame.audio)) this.rotate();
         this.host.update(frame);
         this.camera.update();
         this.stage.render(this.camera.activeCamera);

@@ -27,6 +27,7 @@ export const FAMILY_DEFAULTS = {
     'PARTICLES':    { speed: 4, palette: 'Cyberpunk',     background: 'Dark' },  // additive glow needs a dark sky
     'EXPERIMENTAL': { speed: 3, palette: 'Vizia Classic', background: 'Light' }, // lit solids read best on light
     'PREZIOTTE':    { speed: 3, palette: 'Cyberpunk',     background: 'Light' }, // bold flat shapes, poster style
+    'MILKDROP':     { speed: 3, palette: 'Cyberpunk',     background: 'Dark' },  // feedback trails are light on black
 };
 
 export const DEFAULTS = {
@@ -40,6 +41,9 @@ export const TIMINGS = {
     backgroundFade: 600,   // ms
     cameraMove: 400,       // ms
     statsInterval: 500,    // ms between FPS readouts
+    autoRotateMin: 15000,  // ms on a visualizer before auto-rotate looks for a beat to switch on
+    autoRotateMax: 22000,  // ms after which it switches anyway
+    morph: 1800,           // ms crossfade when one visualizer can morph into the next
     maxFrameDelta: 50,     // ms; clamps long frames (tab switches) to avoid jumps
 };
 

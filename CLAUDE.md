@@ -1,6 +1,6 @@
 # VIZIA — Audio Visualizer
 
-A high-performance, browser-native audio visualizer with 16 real-time WebGL visualizations driven by Web Audio API. Neo-brutalist UI design. Zero build tooling.
+A high-performance, browser-native audio visualizer with 30 real-time WebGL visualizations driven by Web Audio API. Neo-brutalist UI design. Zero build tooling.
 
 ## Project Structure
 
@@ -13,6 +13,8 @@ A high-performance, browser-native audio visualizer with 16 real-time WebGL visu
 /js/core/CameraManager.js      — Camera presets, apply/zoom/pan/reset, OrbitControls
 /js/core/VisualizerHost.js     — Race-safe loading, mounting, updating, disposing of visualizers
 /js/core/BaseVisualizer.js     — Base class every visualizer extends
+/js/core/MilkdropBase.js       — MilkDrop-style feedback engine (warp → draw → blur → composite) for the MILKDROP family
+/js/core/AutoRotate.js         — Decides when auto-rotate moves to the next visualizer (on a beat, 15–22 s)
 /js/core/SettingsStore.js      — Speed/palette/background per visualizer family, saved in localStorage
 /js/core/color.js              — Legible palettes, vivid blends (mixHue), luminance
 /js/core/math.js, tween.js     — damp/clamp/easing, cancellable tweens
@@ -58,6 +60,10 @@ Adding a visualizer means one file plus one line in `registry.js`. Name and grou
 
 **Zen Mode**: 5s without pointer, touch, wheel or keyboard activity minimizes all four panels to 44px icon buttons. Any activity restores them.
 
+**Auto-rotate**: the AUTO toggle in the visuals panel (or the R key) moves to a random other visualizer of the current family every 15–22 s, switching on a bass hit when it can. Picking a visualizer by hand restarts the countdown.
+
+**Morphing**: when both the old and new visualizer extend `MilkdropBase`, `VisualizerHost` keeps the old one alive for `TIMINGS.morph` ms, the new one starts from the old one's image (`morphFrom`), and the two crossfade (`setFade`). Other visualizers switch instantly.
+
 **Fullscreen**: the last scene-controls button, or the F key, toggles fullscreen on the whole page. The button hides where the browser can't go fullscreen (iPhone Safari).
 
 ## Mandates (from GEMINI.md — non-negotiable)
@@ -77,6 +83,7 @@ Adding a visualizer means one file plus one line in `registry.js`. Name and grou
 | PARTICLES | Hyper Speed (starfield), Plasma Dust |
 | EXPERIMENTAL | Liquid Surface, Voxel Pulse |
 | PREZIOTTE | Circle, Chop, Equal, Spin, Diagonal, Icosahedron, Hex Grid |
+| MILKDROP | Tunnel, Spikeball, Mandala, Glowsticks, Paint Spill, Reaction, Liquid Fire, Starburst, Vortex, Echo Hall, Julia, Aurora, Cells, Ripple |
 
 ## Shared Parameters
 
@@ -94,3 +101,4 @@ Values live in `js/config.js`. A new family needs a `FAMILY_DEFAULTS` entry (the
 - No streaming sources (YouTube/SoundCloud); they'd need a backend proxy. Only mic and local files are supported.
 - Camera controls (OrbitControls) are not touch-optimized for mobile, and the visuals panel is 600px wide.
 - Settings are remembered per family, not per individual visualizer.
+- MILKDROP presets glow on dark backgrounds and switch to saturated "ink" on light ones, so the two looks differ by design.

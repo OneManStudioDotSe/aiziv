@@ -3,14 +3,15 @@ import { byId, h, setPressed } from './dom.js';
 
 /**
  * Bottom-right panel: category row, the visualizers of the open category, and
- * the shared SPEED / PALETTE / BACKGROUND selectors.
+ * the SPEED / PALETTE / BACKGROUND selectors and the AUTO (auto-rotate) toggle.
  *
- * Callbacks: onSelect(id), onParamChange(key, value).
+ * Callbacks: onSelect(id), onParamChange(key, value), onAutoToggle().
  */
 export class VisualsPanel {
-    constructor({ groups, palettes, backgrounds, speedSteps, params, onSelect, onParamChange }) {
+    constructor({ groups, palettes, backgrounds, speedSteps, params, onSelect, onParamChange, onAutoToggle }) {
         this.groups = groups;
         this.onSelect = onSelect;
+        this.onAutoToggle = onAutoToggle;
         this.onParamChange = onParamChange;
         this.activeId = null;
         this.openGroup = null;
@@ -38,6 +39,12 @@ export class VisualsPanel {
         for (const [key, buttons] of Object.entries(this.controlButtons)) {
             buttons.forEach((btn, i) => setPressed(btn, i === this._indexFor(key, params[key])));
         }
+    }
+
+    /** Reflects whether auto-rotate is on. */
+    setAuto(on) {
+        setPressed(this.autoButton, on);
+        this.autoButton.textContent = on ? 'ON' : 'OFF';
     }
 
     showControls() {
@@ -120,6 +127,15 @@ export class VisualsPanel {
             onClick: () => this.onParamChange('background', i),
         }));
 
+        this.autoButton = h('button', {
+            type: 'button',
+            class: 'step-box toggle-box btn-reset',
+            title: 'Auto-rotate: move to another visualizer of this family every 15–22 seconds, on the beat (R)',
+            'aria-pressed': 'false',
+            text: 'OFF',
+            onClick: () => this.onAutoToggle?.(),
+        });
+
         this.controlButtons = { speed, palette, background };
 
         const group = (label, cls, buttons) => h('div', { class: 'control-group' }, [
@@ -131,6 +147,7 @@ export class VisualsPanel {
             group('SPEED', 'step-selector', speed),
             group('PALETTE', 'palette-selector', palette),
             group('BACKGROUND', 'background-selector', background),
+            group('AUTO', 'step-selector', [this.autoButton]),
         ]));
     }
 
