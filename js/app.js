@@ -26,7 +26,7 @@ class App {
             renderer: this.stage.renderer,
             cameraManager: this.camera,
         });
-        this.host.setParams(this.params, this.palette);
+        this.host.setParams(this.params, this.palette, this.background);
 
         renderIcons();
         this.sourcePanel = new SourcePanel({ audio: this.audio });
@@ -57,6 +57,10 @@ class App {
         return PALETTES[this.params.palette].colors;
     }
 
+    get background() {
+        return BACKGROUNDS[this.params.background].color;
+    }
+
     async selectVisualizer(id) {
         const loaded = await this.host.load(id);
         this.visualsPanel.setActive(this.host.activeId);
@@ -65,8 +69,8 @@ class App {
 
     setParam(key, value) {
         this.params = { ...this.params, [key]: value };
-        if (key === 'background') this.stage.setBackground(BACKGROUNDS[value].color);
-        this.host.setParams(this.params, this.palette);
+        if (key === 'background') this.stage.setBackground(this.background);
+        this.host.setParams(this.params, this.palette, this.background);
         this.visualsPanel.setParams(this.params);
     }
 

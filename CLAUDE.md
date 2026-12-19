@@ -44,7 +44,7 @@ Open `http://localhost:8080`. No install, no build. Test page: `http://localhost
 static descriptor = { camera: { preset: 'front-3d', ...overrides } }
 init({ camera, renderer, viewport })    // build objects, add with this.add(obj)
 update({ audio, time, delta, dt, scaledTime })   // every frame; dt = 1 at 60 fps
-onParamsChanged()                       // speed/palette changed; also runs once after init
+onParamsChanged()                       // speed/palette/background changed; also runs once after init
 onResize(viewport)                      // optional
 onDispose()                             // optional; everything under this.root is disposed automatically
 ```
@@ -62,7 +62,7 @@ Adding a visualizer means one file plus one line in `registry.js`. Name and grou
 2. **Zero build process**: pure Vanilla JS + ES Modules + import maps. No Vite, Webpack, Babel, or npm install.
 3. **Visualization is the hero**: UI is secondary. Zen Mode must always work.
 4. **Centralized audio**: all audio data comes through `AudioEngine` (as the per-frame `AudioFrame`); never bypass it.
-5. **All new visualizers must implement `onParamsChanged()`** for palette/speed (the base class's `setParams(params, palette)` calls it).
+5. **All new visualizers must implement `onParamsChanged()`** for palette/speed/background (the base class's `setParams(params, palette, background)` calls it).
 
 ## Visualizer Categories
 

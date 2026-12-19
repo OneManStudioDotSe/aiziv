@@ -3,7 +3,11 @@ import { BaseVisualizer } from '../core/BaseVisualizer.js';
 
 const PARTICLE_COUNT = 5000;
 
-/** Additive particle cloud whose colors shift between two palette colors with the spectrum. */
+/**
+ * Particle cloud whose colors shift between two palette colors with the spectrum.
+ * Glows (additive blending) on dark backgrounds; on light ones additive blending
+ * can only push pixels toward white, so it switches to normal blending.
+ */
 export default class PlasmaVisualizer extends BaseVisualizer {
     static descriptor = { camera: { preset: 'front-3d', position: [0, 0, 15] } };
 
@@ -19,18 +23,32 @@ export default class PlasmaVisualizer extends BaseVisualizer {
             size: 0.1,
             vertexColors: true,
             transparent: true,
-            opacity: 0.8,
-            blending: THREE.AdditiveBlending,
         })));
         this.points.frustumCulled = false;
 
-        this.from = new THREE.Color();
-        this.to = new THREE.Color();
+        // Frequency values are bytes, so every possible color fits in a 256-entry table.
+        this.colorTable = new Float32Array(256 * 3);
     }
 
     onParamsChanged() {
-        this.from.setHex(this.color(0));
-        this.to.setHex(this.color(1));
+        const from = new THREE.Color(this.color(0));
+        const to = new THREE.Color(this.color(1));
+        const c = new THREE.Color();
+        for (let v = 0; v < 256; v++) {
+            // Blend through hue so complementary palette colors don't meet in grey.
+            c.copy(from).lerpHSL(to, v / 255).toArray(this.colorTable, v * 3);
+        }
+
+        const material = this.points.material;
+        if (this.isDarkBackground) {
+            material.blending = THREE.AdditiveBlending;
+            material.opacity = 0.8;
+            material.size = 0.1;
+        } else {
+            material.blending = THREE.NormalBlending;
+            material.opacity = 0.9;
+            material.size = 0.12;
+        }
     }
 
     update({ audio, dt, scaledTime }) {
@@ -38,20 +56,17 @@ export default class PlasmaVisualizer extends BaseVisualizer {
         const { position, color } = this.points.geometry.attributes;
         const pos = position.array;
         const col = color.array;
-        const { r: r0, g: g0, b: b0 } = this.from;
-        const dr = this.to.r - r0;
-        const dg = this.to.g - g0;
-        const db = this.to.b - b0;
+        const table = this.colorTable;
         const phase = scaledTime * 0.001;
         const drift = 0.01 * dt;
 
         for (let i = 0; i < PARTICLE_COUNT; i++) {
             const j = i * 3;
-            const ratio = data[i % 128] / 255;
+            const t = data[i % 128] * 3;
             pos[j + 1] += Math.sin(phase + i) * drift;
-            col[j] = r0 + dr * ratio;
-            col[j + 1] = g0 + dg * ratio;
-            col[j + 2] = b0 + db * ratio;
+            col[j] = table[t];
+            col[j + 1] = table[t + 1];
+            col[j + 2] = table[t + 2];
         }
         position.needsUpdate = true;
         color.needsUpdate = true;

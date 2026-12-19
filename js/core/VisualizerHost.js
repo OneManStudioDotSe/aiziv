@@ -20,14 +20,16 @@ export class VisualizerHost extends EventTarget {
         this.activeId = null;
         this._params = null;
         this._palette = null;
+        this._background = undefined;
         this._loadToken = 0;
         this._failed = false;
     }
 
-    setParams(params, palette) {
+    setParams(params, palette, background) {
         this._params = params;
         this._palette = palette;
-        this._safely('setParams', () => this.active?.setParams(params, palette));
+        this._background = background;
+        this._safely('setParams', () => this.active?.setParams(params, palette, background));
     }
 
     async load(id) {
@@ -53,7 +55,7 @@ export class VisualizerHost extends EventTarget {
 
         try {
             this.cameraManager.apply(VisualizerClass.descriptor?.camera);
-            next.setParams(this._params, this._palette);
+            next.setParams(this._params, this._palette, this._background);
             next.mount(this.scene, {
                 camera: this.cameraManager.activeCamera,
                 renderer: this.renderer,

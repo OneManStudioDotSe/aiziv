@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { AUDIO, PALETTES, SPEED_STEPS } from '../js/config.js';
+import { AUDIO, BACKGROUNDS, PALETTES, SPEED_STEPS } from '../js/config.js';
 import { AudioEngine, AudioFrame } from '../js/core/AudioEngine.js';
 import { CameraManager } from '../js/core/CameraManager.js';
 import { VisualizerHost } from '../js/core/VisualizerHost.js';
@@ -51,13 +51,12 @@ function syntheticAudio(frame, i) {
     }
     if (i < 90) {
         const center = ((i - 30) / 60) * n * 0.5;
-        for (let b = 0; b < n; b++) {
-            frame.frequency[b] = 255 * Math.exp(-((b - center) ** 2) / (2 * 40 ** 2));
-            frame.waveform[b] = 128 + 100 * Math.sin((b / n) * Math.PI * 8 + i);
-        }
+        for (let b = 0; b < n; b++) frame.frequency[b] = 255 * Math.exp(-((b - center) ** 2) / (2 * 40 ** 2));
+        const w = frame.waveform;
+        for (let b = 0; b < w.length; b++) w[b] = 128 + 100 * Math.sin((b / w.length) * Math.PI * 16 + i);
     } else {
         frame.frequency.fill(255);
-        for (let b = 0; b < n; b++) frame.waveform[b] = b % 2 ? 255 : 0;
+        for (let b = 0; b < frame.waveform.length; b++) frame.waveform[b] = b % 2 ? 255 : 0;
     }
     frame._analyze(bandRanges);
     frame.active = true;
@@ -103,8 +102,8 @@ async function testVisualizer(entry) {
         for (let i = 0; i < FRAMES; i++) {
             if (i >= 40 && i < 40 + SPEED_STEPS * PALETTES.length) {
                 const k = i - 40;
-                params = { ...params, speed: (k % SPEED_STEPS) + 1, palette: k % PALETTES.length };
-                viz.setParams(params, PALETTES[params.palette].colors);
+                params = { speed: (k % SPEED_STEPS) + 1, palette: k % PALETTES.length, background: k % BACKGROUNDS.length };
+                viz.setParams(params, PALETTES[params.palette].colors, BACKGROUNDS[params.background].color);
             }
             if (i === 80) viz.resize(cameraManager.getViewport());
 

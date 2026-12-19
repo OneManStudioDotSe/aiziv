@@ -7,7 +7,8 @@ import * as THREE from 'three';
  *   static descriptor = { camera: { preset, ...overrides } }
  *   init(ctx)            build objects; add them with this.add(obj). ctx = { camera, renderer, viewport }
  *   update(frame)        every animation frame. frame = { audio, time, delta, dt, scaledTime }
- *   onParamsChanged()    speed or palette changed; also runs once right after init()
+ *   onParamsChanged()    speed, palette or background changed; also runs once right after init()
+ *                        (read this.params, this.palette, this.background / this.isDarkBackground)
  *   onResize(viewport)   window resized
  *   onDispose()          free anything that isn't under this.root (textures, render targets, listeners)
  *
@@ -20,6 +21,7 @@ export class BaseVisualizer {
         this.root = new THREE.Group();
         this.params = { speed: 3 };
         this.palette = [0xff3e00, 0x00ffcc, 0xffffff];
+        this.background = 0xf0f0f0;
         this.mounted = false;
     }
 
@@ -45,6 +47,12 @@ export class BaseVisualizer {
         return p[((index % p.length) + p.length) % p.length];
     }
 
+    /** True when the scene background is dark enough for glow (additive blending) to read well. */
+    get isDarkBackground() {
+        const { r, g, b } = _tmpColor.setHex(this.background); // linear RGB
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.18;
+    }
+
     /** Writes a smooth gradient through the whole palette at t (0–1) into `target`. */
     gradient(t, target = new THREE.Color()) {
         const p = this.palette;
@@ -56,9 +64,10 @@ export class BaseVisualizer {
 
     // --- Host API (called by VisualizerHost, don't override) ---------------
 
-    setParams(params, palette) {
+    setParams(params, palette, background = this.background) {
         this.params = params;
         this.palette = palette;
+        this.background = background;
         if (this.mounted) this.onParamsChanged();
     }
 

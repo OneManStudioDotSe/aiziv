@@ -7,11 +7,11 @@ import { clamp } from './math.js';
  * references to its arrays.
  */
 export class AudioFrame {
-    constructor(binCount) {
+    constructor(binCount, sampleCount = binCount * 2) {
         /** Byte magnitudes 0–255, one per FFT bin (low → high frequency). */
         this.frequency = new Uint8Array(binCount);
-        /** Byte time-domain samples, 128 = silence. */
-        this.waveform = new Uint8Array(binCount).fill(128);
+        /** Byte time-domain samples (the full FFT window), 128 = silence. */
+        this.waveform = new Uint8Array(sampleCount).fill(128);
         /** Loudest bin, 0–1. */
         this.volume = 0;
         /** Loudest bin, raw 0–255. Handy for normalizing (value / peak). */
@@ -89,7 +89,7 @@ export class AudioEngine extends EventTarget {
         this._elementTapped = false;
         this._objectUrl = null;
         this._bandRanges = [];
-        this.frame = new AudioFrame(AUDIO.fftSize / 2);
+        this.frame = new AudioFrame(AUDIO.fftSize / 2, AUDIO.fftSize);
 
         this.element = new Audio();
         this.element.preload = 'auto';

@@ -27,7 +27,7 @@ export default class MyThingVisualizer extends BaseVisualizer {
         });
     }
 
-    // Palette or speed changed. Also runs once right after init(), so colors only live here.
+    // Palette, speed or background changed. Also runs once right after init(), so colors only live here.
     onParamsChanged() {
         this.items.forEach((mesh, i) => mesh.material.color.setHex(this.color(i)));
     }
@@ -86,7 +86,7 @@ Use `damp(k, dt)` from `js/core/math.js` instead of a raw per-frame lerp factor 
 | Field | Meaning |
 |---|---|
 | `frequency` | `Uint8Array` of 1024 FFT bins (0–255), from low to high frequency. Zero-filled before any source is chosen. |
-| `waveform` | `Uint8Array` of 1024 time-domain samples, where 128 is silence. |
+| `waveform` | `Uint8Array` of 2048 time-domain samples (the full FFT window, ~43 ms), where 128 is silence. `oscilloscope.js` shows how to trigger on a rising zero crossing so the wave holds still. |
 | `volume` | Loudest bin, 0–1. |
 | `peak` | Loudest bin as a raw value (0–255). Normalize with `value / (audio.peak \|\| 1)`. |
 | `energy` | Mean of all bins, 0–1. |
@@ -123,6 +123,7 @@ Perspective cameras get OrbitControls unless you set `orbit: false`; orthographi
 - `this.color(i)` returns the palette color as a hex number, wrapping around the palette.
 - `this.gradient(t, targetColor?)` returns a smooth `THREE.Color` through the whole palette at `t` (0–1).
 - `this.params.speed` is 1–5, and `this.palette` is an array of hex numbers.
+- `this.background` is the scene background as a hex number, and `this.isDarkBackground` is true when it's dark enough for glow. Additive blending only brightens, so it vanishes on light backgrounds; switch to normal blending there, as `plasma.js` does.
 
 ### Rules
 
@@ -130,6 +131,7 @@ Perspective cameras get OrbitControls unless you set `orbit: false`; orthographi
 - Don't allocate in `update()` (`new THREE.Color`, `clone()`, array spreads). Cache what you need in `init` or `onParamsChanged`.
 - For hundreds of similar objects, use one `THREE.InstancedMesh` (see `starfield.js` and `voxels.js`), not hundreds of meshes.
 - Set `frustumCulled = false` on objects whose vertices you move every frame.
+- WebGL ignores `linewidth` on `THREE.Line`, so lines are always 1px. For thicker lines use `Line2` + `LineGeometry` + `LineMaterial` from `three/addons/lines/`, set `material.resolution` from the viewport in `init` and `onResize`, and write into the existing segment buffer instead of calling `setPositions()` every frame (it allocates new GPU buffers). See `oscilloscope.js`.
 - Lit materials (`MeshStandardMaterial`, `MeshPhongMaterial`) share `Stage`'s ambient + directional key light. Keep `metalness` low (≤ 0.2): there's no environment map, so metal surfaces turn dark. Unlit `MeshBasicMaterial` ignores lights entirely.
 - When blending between two palette colors, `color.lerpHSL()` keeps the in-between colors saturated, while `lerp()` turns complementary pairs grey in the middle.
 - If `init()` throws, the previous visualizer keeps running. If `update()` throws, your visualizer is paused and the error is logged once.
