@@ -130,4 +130,6 @@ Perspective cameras get OrbitControls unless you set `orbit: false`; orthographi
 - Don't allocate in `update()` (`new THREE.Color`, `clone()`, array spreads). Cache what you need in `init` or `onParamsChanged`.
 - For hundreds of similar objects, use one `THREE.InstancedMesh` (see `starfield.js` and `voxels.js`), not hundreds of meshes.
 - Set `frustumCulled = false` on objects whose vertices you move every frame.
+- Lit materials (`MeshStandardMaterial`, `MeshPhongMaterial`) share `Stage`'s ambient + directional key light. Keep `metalness` low (≤ 0.2): there's no environment map, so metal surfaces turn dark. Unlit `MeshBasicMaterial` ignores lights entirely.
+- When blending between two palette colors, `color.lerpHSL()` keeps the in-between colors saturated, while `lerp()` turns complementary pairs grey in the middle.
 - If `init()` throws, the previous visualizer keeps running. If `update()` throws, your visualizer is paused and the error is logged once.

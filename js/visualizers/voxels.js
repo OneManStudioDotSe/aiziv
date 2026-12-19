@@ -13,7 +13,7 @@ export default class VoxelVisualizer extends BaseVisualizer {
         const count = GRID * GRID;
         this.voxels = this.add(new THREE.InstancedMesh(
             new THREE.BoxGeometry(0.8, 0.8, 0.8),
-            new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.5, roughness: 0.2 }),
+            new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.15, roughness: 0.2 }),
             count,
         ));
         this.voxels.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -46,7 +46,8 @@ export default class VoxelVisualizer extends BaseVisualizer {
             cell.height = THREE.MathUtils.lerp(cell.height, 0.1 + ratio * 8, k);
             this.matrix.makeScale(1, cell.height, 1).setPosition(cell.x, cell.height / 2, cell.z);
             this.voxels.setMatrixAt(i, this.matrix);
-            this.voxels.setColorAt(i, this.tmpColor.copy(this.low).lerp(this.high, ratio));
+            // Blend through hue, not RGB: complementary palette colors would meet in grey.
+            this.voxels.setColorAt(i, this.tmpColor.copy(this.low).lerpHSL(this.high, ratio));
         });
         this.voxels.instanceMatrix.needsUpdate = true;
         this.voxels.instanceColor.needsUpdate = true;

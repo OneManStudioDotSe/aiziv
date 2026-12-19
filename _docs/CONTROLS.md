@@ -22,7 +22,7 @@ This document defines the common parameters used by Vizia visualizers and their 
 | **PARTICLES**    | `starfield`     | Hyper Speed     | front-3d @ z=5  | Base star velocity (boosted by volume). | Star color (palette[0]). |
 | **PARTICLES**    | `plasma`        | Plasma Dust     | front-3d @ z=15 | Drift phase and cloud rotation.       | Per-particle blend palette[0] → palette[1] by spectrum. |
 | **EXPERIMENTAL** | `liquid`        | Liquid Surface  | front-3d        | Wave phase speed.                     | Surface color (palette[0]), hue shifts with volume. |
-| **EXPERIMENTAL** | `voxels`        | Voxel Pulse     | isometric-3d    | Height smoothing and grid rotation.   | Per-voxel blend palette[0] → palette[1] by height. |
+| **EXPERIMENTAL** | `voxels`        | Voxel Pulse     | isometric-3d    | Height smoothing and grid rotation.   | Per-voxel blend palette[0] → palette[1] through hue, by height. |
 | **PREZIOTTE**    | `prez_circle`   | Circle          | front-2d        | Scale smoothing and spin.             | Gradient through the full palette, outer → inner. |
 | **PREZIOTTE**    | `prez_chop`     | Chop            | front-2d        | Horizontal slide phase.               | Bars cycle through the palette. |
 | **PREZIOTTE**    | `prez_equal`    | Equal           | front-2d        | —                                     | Blend first → last palette color by amplitude. |
