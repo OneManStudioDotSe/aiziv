@@ -112,6 +112,7 @@ Values live in `js/config.js`. A new family needs a `FAMILY_DEFAULTS` entry (the
 
 ## Known Constraints
 
+- The microphone and webcam need `localhost` or HTTPS (GitHub Pages is fine).
 - No streaming sources (YouTube/SoundCloud); they'd need a backend proxy. Only mic and local files are supported.
 - Camera controls (OrbitControls) are not touch-optimized for mobile, and the visuals panel is 600px wide.
 - Settings are remembered per family, not per individual visualizer.

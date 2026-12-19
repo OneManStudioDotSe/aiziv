@@ -24,4 +24,6 @@ This document serves as the foundational guide for any AI or developer working o
 - **Modular Visualizers**: Each visualizer is a class in `js/visualizers/` that extends `BaseVisualizer` (`init`, `update`, `onParamsChanged`, optional `onResize`/`onDispose`; disposal is automatic) and is listed once in `js/visualizers/registry.js`. See `_docs/ADDING_VISUALIZERS.md`.
 - **Centralized Audio**: All FFT and Waveform data must flow through the `AudioEngine` class, sampled once per frame into a shared `AudioFrame`, to ensure minimal latency and single-source-of-truth.
 - **Dual Camera Support**: Support both `PerspectiveCamera` (for 3D Geometry) and `OrthographicCamera` (for 2D Recreations like the Preziotte set). Each visualizer declares its camera in `static descriptor`.
+- **Feedback Visualizers**: The MILKDROP family and most of the EXPERIMENTAL one extend `MilkdropBase`, which renders offscreen (warp → draw → blur) and shows the result on one surface in the scene. New presets are one small file; they never handle backgrounds, shapes or remixing themselves.
+- **Local Only**: Camera and microphone data never leave the page. A visualizer that opens a device stream stops it when it is disposed.
 - **Frame-rate Independence**: Scale per-frame motion by `dt` and drive phases from `scaledTime`, so visuals look the same at 60, 120 or 144 Hz.

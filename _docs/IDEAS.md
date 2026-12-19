@@ -2,34 +2,45 @@
 
 Bold, non-conformist feature ideas. All respect the zero-build, neo-brutalist, Zen Mode mandates.
 
----
+## Built
 
-## 1. Audio Fingerprint Identity
-When a track loads, VIZIA analyzes its BPM, key, and spectral signature and generates a unique visual fingerprint — a permanent glyph/sigil rendered in the corner. Same song always produces the same sigil. It's your song's face. Unexpected and deeply personal.
+| Idea | Where it ended up |
+|------|-------------------|
+| MilkDrop-style feedback visuals | The MILKDROP family: `MilkdropBase` plus 22 presets |
+| Beat-synced preset rotation and morphing | AUTO toggle (R) and preset-to-preset morphing |
+| Feedback in 3D | SHAPE selector (TUBE, GLOBE, RELIEF), Time Stack, Cube Flow |
+| Remix button | REMIX → NEW (M) |
+| Mic as paint | Voice Paint |
+| Webcam as feedback seed | Mirror Me |
+| Finger painting | Finger Paint |
+| Preset breeding | Breeder |
+| Neo-brutalist poster mode | Poster |
+| Text and logo seeds | Type |
+| "Ghost" echo of past frames (old idea 3) | Covered by the feedback engine and Time Stack |
 
-## 2. Chaos Mode — Let the Visualizer Break Itself
-A hidden toggle (keyboard shortcut, never in the main UI) that gradually corrupts the visualizer: vertices drift, palettes bleed, geometries tear. The visualizer degrades beautifully with the music. Resets on track end. Most users won't know it exists until they discover it.
+## Open
 
-## 3. "Ghost" — Multi-Layer Echo of Past Frames
-Each frame's geometry is cloned at 10–20% opacity and persists for 2–3 seconds before fading. The result: the visualizer leaves glowing afterimages of itself. Especially surreal on the sphere and torus. Zero added complexity — just retain and fade geometry snapshots.
+### Make the music drive more
+1. **Song memory.** Learn a track's structure (verse, build, drop) and switch presets on section changes instead of on a timer, saving the wildest ones for the drops.
+2. **Stem split.** Run bass, mids and highs as three feedback layers with different presets and composite them.
+3. **Chord colors.** Detect the key and map notes to hues, so the palette follows the harmony.
+4. **Palette rebellion.** After 3+ seconds of sustained peak volume the palette briefly inverts or shifts hue, then snaps back. Never announced in the UI.
+5. **Audio fingerprint.** Each track gets a unique glyph from its tempo, key and spectrum. The same song always produces the same glyph.
 
-## 4. Frequency-to-Typography Mode
-A visualizer where audio doesn't draw shapes — it types. Real-time frequency bands map to characters (low = block glyphs, high = punctuation, mids = letters). The screen fills with drifting monospaced characters that are literally the sound's shape. Fits perfectly with the neo-brutalist mono font aesthetic.
+### Make the viewer part of it
+6. **Two-player mode.** Two browsers share one canvas over WebRTC; each mic paints in its own color.
+7. **Split-source mode.** Mic on one side, file on the other; a shape in the middle morphs with the difference between them.
+8. **Gravity field.** The cursor attracts or repels particles in Plasma and Hyper Speed, scaled by volume.
+9. **Poster and remix everywhere.** Poster is one visualizer today; as an engine-wide look it would apply to any MilkDrop preset. Breeder's genomes could likewise be saved as named presets.
 
-## 5. Seismic Recorder
-A permanently scrolling horizontal strip (think a lie detector or EKG) that records the last 60 seconds of waveform in a single continuous line across the screen. The present is at the right edge, the past scrolls left. It's not a visualizer — it's an audio artifact. Add a "print" button that exports the strip as SVG.
+### New kinds of visualizer
+10. **Frequency-to-typography.** Audio types instead of drawing: frequency bands map to drifting monospaced characters.
+11. **Seismic recorder.** A scrolling strip of the last 60 seconds of waveform, with SVG export.
+12. **Cassette memory.** A heatmap of which frequencies were loudest over the session, revealed with a keypress.
+13. **Visualizer alchemy.** Composite two visualizers at once with a hidden blend dial.
+14. **Chaos mode.** A hidden shortcut that gradually corrupts the visualizer and resets when the track ends.
 
-## 6. Two-Player / Split-Source Mode
-Two audio sources simultaneously — mic on one side, file on the other — each driving half the visualization. Left brain vs right brain. A shared geometry in the center morphs based on the *difference* between the two signals. Completely unexpected for a solo visualizer tool.
-
-## 7. Gravity Field — Mouse as an Attractor
-Particles in Plasma/Starfield mode are repelled or attracted by the mouse cursor like a gravity well. Strength scales with audio volume. When the music drops, the particles collapse toward or explode away from the cursor. Turns passive watching into tactile play.
-
-## 8. Palette Rebellion — Auto-Mutate on Sustained Peaks
-When audio stays at high volume for 3+ seconds (a climax/drop), the active palette briefly inverts, saturates, or shifts hue. It snaps back when the energy drops. The UI never announces this — users discover it. Fits the "mechanical surprise" philosophy.
-
-## 9. Cassette Memory — Session Heatmap
-VIZIA silently records which frequencies were loudest over the session lifetime and builds a color-coded frequency heatmap revealed with a keypress. A literal map of what you listened to. Show it as a glowing horizontal bar at fullscreen — your listening session as a single image.
-
-## 10. Visualizer Alchemy — Chain Two Visualizers
-Instead of picking one visualizer, allow compositing two: the first renders at 60% opacity, the second at 40%, both active simultaneously. A hidden dial (not in the main UI) controls the blend ratio. The sphere bleeding into voxels. The oscilloscope ghosting through plasma. No other tool does this.
+### Leave the browser tab
+15. **Record a loop.** Capture 10 seconds of canvas plus audio as a video file.
+16. **Projector mode.** A second window with only the canvas, corner-pinned for projection mapping.
+17. **MIDI control.** Map a hardware controller's knobs and pads to speed, remix, shape and presets.

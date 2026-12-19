@@ -165,4 +165,21 @@ export default class MyPreset extends MilkdropBase {
 
 Every preset can be remixed (REMIX → NEW) with no extra code, and every preset also works on the engine's 3D shapes (TUBE, GLOBE, RELIEF) with no extra code: the shape only changes the surface the finished image is shown on. On light backgrounds the engine switches to "ink" automatically (saturated color, white becomes black), so presets don't handle backgrounds themselves. Read audio with `this.waveAt(t)` and `this.specAt(t)`.
 
+### Going beyond waves and shapes
+
+The experimental visualizers (`exp_*.js`) use a few extra engine hooks:
+
+| Hook | What it gives you | Example |
+|------|-------------------|---------|
+| `preset.uniforms: () => ({ uMine: { value: 0 } })` | Your own uniforms, reachable as `this._u.uMine`. Declare them in your GLSL (`uniform float uMine;`). | `exp_mirror.js` (webcam texture) |
+| `preset.comp4` instead of `comp` | `vec4 comp4(vec2 uv, vec2 p)` returns the exact color and how much of the background it covers. No glow or ink rules are applied, so black is a real color. | `exp_poster.js` |
+| `this.pointerToP(event)` | A pointer event's position in image coordinates. Only meaningful on the flat shape, so pair it with `static shapes = null`. | `exp_fingerpaint.js`, `exp_breeder.js` |
+| `this.copyFrameTo(target)` | Copies the newest feedback frame into a render target of any size. | `exp_timestack.js` |
+| `static shapes = null` | Hides the SHAPE selector and keeps the visualizer flat. | `exp_breeder.js` |
+| `static remixable = false` | Hides the REMIX buttons. | `exp_fingerpaint.js` |
+| `setText(text)` + `this.text` | The visuals panel shows a TEXT box and calls `setText` as the user types. | `exp_type.js` |
+| `morphFrom() { return false; }` | Opts out of carrying over the previous preset's image. | `exp_breeder.js` |
+
+Anything you attach outside the engine (event listeners, a camera stream, extra render targets) must be released in `onDispose()`, followed by `super.onDispose()`. A visualizer that needs a different kind of feedback entirely can extend `BaseVisualizer` and run its own passes inside `update()`, as `exp_cube.js` does with a cube map.
+
 `frame()` gets `bass`, `mid`, `treb` relative to their recent average (about 1 normally, higher on hits), `beat` (1 on a hit, fading), `isBeat`, `vol` and `time`. Coordinates run -1..1 vertically and -aspect..aspect horizontally. All parts are optional; see the file header and `md_tunnel.js` for the GLSL uniforms and helpers (`ramp()`, `rot2()`, `hash()`, `luma()`).
