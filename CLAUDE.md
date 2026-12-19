@@ -18,7 +18,7 @@ A high-performance, browser-native audio visualizer with 45 real-time WebGL visu
 /js/core/SettingsStore.js      — Speed/palette/background per visualizer family, saved in localStorage
 /js/core/color.js              — Legible palettes, vivid blends (mixHue), luminance
 /js/core/math.js, tween.js     — damp/clamp/easing, cancellable tweens
-/js/ui/*.js                    — One module per panel: SourcePanel, VisualsPanel, SceneControls, StatsPanel, ZenMode, Fullscreen
+/js/ui/*.js                    — One module per panel: SourcePanel, VisualsPanel, SceneControls, StatsPanel, ZenMode, Fullscreen, PanelFit
 /js/visualizers/registry.js    — The list of visualizers (id, name, group, lazy loader)
 /js/visualizers/*.js           — One class per visualizer
 /css/style.css                 — Neo-brutalist design system, Zen Mode, all panels
@@ -59,6 +59,8 @@ Adding a visualizer means one file plus one line in `registry.js`. Name and grou
 **VisualizerHost**: dropped loads never mount, the previous visualizer keeps running if the next one fails to load, and a visualizer that throws in `update()` is paused and logged once.
 
 **Zen Mode**: 5s without pointer, touch, wheel or keyboard activity minimizes all four panels to 44px icon buttons. Any activity restores them.
+
+**Short windows**: the visuals panel grows up from the bottom right, so it never reaches the main panel above it. `PanelFit` measures the main panel's content into `--main-content-height`, the visuals panel's `max-height` stops 1rem below it, and its content scrolls. It is laid out bottom-up (`column-reverse` with `order`, so the tab order is unchanged): it opens on the family row and the list, and the controls above are a scroll away.
 
 **Auto-rotate**: the AUTO toggle in the visuals panel (or the R key) moves to a random other visualizer of the current family every 15–22 s, switching on a bass hit when it can. Picking a visualizer by hand restarts the countdown.
 

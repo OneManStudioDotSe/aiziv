@@ -93,6 +93,28 @@ body.zen-active .zen-icon {
 }
 .visuals-panel .panel-content { width: 600px; }
 
+/* Short windows: the visuals panel grows up from the bottom, so it stops 1rem below the main panel
+   (1rem above it, 1rem between, 1rem below; PanelFit measures --main-content-height) and its
+   content scrolls. Laid out bottom-up (column-reverse + order, so the tab order stays the same),
+   it opens on the family row and the list of visualizers; the controls above are a scroll away. */
+.visuals-panel {
+    max-height: max(8rem, calc(100vh - var(--main-content-height, 250px) - 2rem - 2 * var(--border-width) - 3rem));
+    max-height: max(8rem, calc(100dvh - var(--main-content-height, 250px) - 2rem - 2 * var(--border-width) - 3rem));
+}
+.visuals-panel .panel-content {
+    display: flex;
+    flex-direction: column-reverse;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-color) transparent;
+}
+.visuals-panel .panel-content > * { flex-shrink: 0; }
+.visuals-panel .sub-controls-area { order: 3; }
+.visuals-panel .sub-visuals-area { order: 2; }
+.visuals-footer { order: 1; position: sticky; bottom: 0; background: var(--panel-bg); }
+
 .scene-controls-panel {
     bottom: 1rem; left: 50%;
     transform: translateX(-50%);

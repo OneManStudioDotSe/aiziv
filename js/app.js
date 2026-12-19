@@ -8,6 +8,7 @@ import { VisualizerHost } from './core/VisualizerHost.js';
 import { getGroups, getVisualizer } from './visualizers/registry.js';
 import { byId, renderIcons } from './ui/dom.js';
 import { FullscreenToggle } from './ui/Fullscreen.js';
+import { PanelFit } from './ui/PanelFit.js';
 import { SceneControls } from './ui/SceneControls.js';
 import { SourcePanel } from './ui/SourcePanel.js';
 import { StatsPanel } from './ui/StatsPanel.js';
@@ -66,6 +67,7 @@ class App {
         this.fullscreen = new FullscreenToggle({ button: byId('btn-fullscreen') });
         this.stats = new StatsPanel({ audio: this.audio, interval: TIMINGS.statsInterval });
         this.zen = new ZenMode({ timeout: TIMINGS.zenTimeout });
+        this.panelFit = new PanelFit({ main: document.querySelector('.main-panel .panel-content'), visuals: byId('visuals-panel') });
 
         window.addEventListener('resize', () => this.onResize());
 
