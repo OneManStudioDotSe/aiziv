@@ -27,6 +27,7 @@ export class VisualizerHost extends EventTarget {
         this._background = undefined;
         this._loadToken = 0;
         this._failed = false;
+        this.shape = null;     // chosen surface name, for visualizers that offer `static shapes`
         this._outgoing = null; // previous visualizer, while a morph is running
         this._morph = 1;
     }
@@ -61,8 +62,12 @@ export class VisualizerHost extends EventTarget {
         const previous = this.active;
         const previousCamera = previous?.constructor.descriptor?.camera;
 
+        const shapes = VisualizerClass.shapes;
+        const shape = shapes?.find((s) => s.name === this.shape) ?? shapes?.[0];
+        if (shape) next.shape = shape.name;
+
         try {
-            this.cameraManager.apply(VisualizerClass.descriptor?.camera);
+            this.cameraManager.apply(shape?.camera ?? VisualizerClass.descriptor?.camera);
             next.setParams(this._params, this._palette, this._background);
             next.mount(this.scene, {
                 camera: this.cameraManager.activeCamera,
@@ -92,6 +97,24 @@ export class VisualizerHost extends EventTarget {
         this._failed = false;
         this.dispatchEvent(new CustomEvent('change', { detail: { id } }));
         return true;
+    }
+
+    /** Surfaces the active visualizer can be shown on (names), or null. */
+    get shapes() {
+        return this.active?.constructor.shapes?.map((s) => s.name) ?? null;
+    }
+
+    /** Switches the active visualizer to another of its `static shapes`, with that shape's camera. */
+    setShape(name) {
+        const shape = this.active?.constructor.shapes?.find((s) => s.name === name);
+        if (!shape) return;
+        this._endMorph();
+        this.shape = name;
+        this._safely('setShape', () => {
+            this.cameraManager.apply(shape.camera);
+            this.active.setShape(name);
+            this.active.resize(this.cameraManager.getViewport());
+        });
     }
 
     update(frame) {

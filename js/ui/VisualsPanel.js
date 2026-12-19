@@ -8,10 +8,11 @@ import { byId, h, setPressed } from './dom.js';
  * Callbacks: onSelect(id), onParamChange(key, value), onAutoToggle().
  */
 export class VisualsPanel {
-    constructor({ groups, palettes, backgrounds, speedSteps, params, onSelect, onParamChange, onAutoToggle }) {
+    constructor({ groups, palettes, backgrounds, speedSteps, params, onSelect, onParamChange, onAutoToggle, onShapeChange }) {
         this.groups = groups;
         this.onSelect = onSelect;
         this.onAutoToggle = onAutoToggle;
+        this.onShapeChange = onShapeChange;
         this.onParamChange = onParamChange;
         this.activeId = null;
         this.openGroup = null;
@@ -45,6 +46,20 @@ export class VisualsPanel {
     setAuto(on) {
         setPressed(this.autoButton, on);
         this.autoButton.textContent = on ? 'ON' : 'OFF';
+    }
+
+    /** Shows the SHAPE selector with these names (null hides it) and marks the active one. */
+    setShapes(names, active) {
+        this.shapeGroup.classList.toggle('hidden', !names);
+        this.shapeButtons = (names ?? []).map((name) => h('button', {
+            type: 'button',
+            class: 'step-box toggle-box btn-reset',
+            title: `Show on: ${name}`,
+            text: name,
+            onClick: () => this.onShapeChange?.(name),
+        }));
+        this.shapeRow.replaceChildren(...this.shapeButtons);
+        this.shapeButtons.forEach((btn, i) => setPressed(btn, names[i] === active));
     }
 
     showControls() {
@@ -143,11 +158,16 @@ export class VisualsPanel {
             h('div', { class: cls, role: 'group', 'aria-label': label }, buttons),
         ]);
 
+        this.shapeGroup = group('SHAPE', 'step-selector', []);
+        this.shapeGroup.classList.add('hidden');
+        this.shapeRow = this.shapeGroup.lastChild;
+
         this.el.controls.replaceChildren(h('div', { class: 'controls-row' }, [
             group('SPEED', 'step-selector', speed),
             group('PALETTE', 'palette-selector', palette),
             group('BACKGROUND', 'background-selector', background),
             group('AUTO', 'step-selector', [this.autoButton]),
+            this.shapeGroup,
         ]));
     }
 

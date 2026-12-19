@@ -42,6 +42,13 @@ export const VISUALIZERS = [
     { id: 'md_aurora',     name: 'Aurora',          group: 'MILKDROP',     load: () => import('./md_aurora.js') },
     { id: 'md_cells',      name: 'Cells',           group: 'MILKDROP',     load: () => import('./md_cells.js') },
     { id: 'md_ripple',     name: 'Ripple',          group: 'MILKDROP',     load: () => import('./md_ripple.js') },
+    { id: 'md_nebula',     name: 'Nebula',          group: 'MILKDROP',     load: () => import('./md_nebula.js') },
+    { id: 'md_scope',      name: 'Scope',           group: 'MILKDROP',     load: () => import('./md_scope.js') },
+    { id: 'md_skyline',    name: 'Skyline',         group: 'MILKDROP',     load: () => import('./md_skyline.js') },
+    { id: 'md_spiro',      name: 'Spiro',           group: 'MILKDROP',     load: () => import('./md_spiro.js') },
+    { id: 'md_fireflies',  name: 'Fireflies',       group: 'MILKDROP',     load: () => import('./md_fireflies.js') },
+    { id: 'md_hypno',      name: 'Hypno',           group: 'MILKDROP',     load: () => import('./md_hypno.js') },
+    { id: 'md_prism',      name: 'Prism',           group: 'MILKDROP',     load: () => import('./md_prism.js') },
 ];
 
 const byId = new Map();

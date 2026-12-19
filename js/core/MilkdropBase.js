@@ -39,6 +39,17 @@ export class MilkdropBase extends BaseVisualizer {
     static descriptor = { camera: { preset: 'front-2d' } };
     static preset = {};
 
+    /**
+     * Surfaces the feedback image can be shown on, each with its own camera. The host
+     * picks one (VisualizerHost.setShape) and it carries over between presets.
+     */
+    static shapes = [
+        { name: '2D',     camera: { preset: 'front-2d' } },
+        { name: 'TUBE',   camera: { preset: 'front-3d', position: [0, 0, 8], lookAt: [0, 0, 0] } },
+        { name: 'GLOBE',  camera: { preset: 'front-3d', position: [0, 0, 9.5], lookAt: [0, 0, 0] } },
+        { name: 'RELIEF', camera: { preset: 'front-3d', position: [0, 7, 12], lookAt: [0, -1, 0] } },
+    ];
+
     // --- Preset hooks --------------------------------------------------------
 
     setup() {}
@@ -137,6 +148,9 @@ export class MilkdropBase extends BaseVisualizer {
      */
     morphFrom(previous) {
         if (!(previous instanceof MilkdropBase) || !previous._targets) return false;
+        this._screen.renderOrder = 1; // draw over the outgoing preset
+        // A preset that never fades would keep the old picture forever, so it only crossfades.
+        if (this.decay >= 0.9995) return true;
         const renderer = this.renderer;
         const keep = renderer.getRenderTarget();
         const b = this._blurMaterial.uniforms;
@@ -147,7 +161,6 @@ export class MilkdropBase extends BaseVisualizer {
         renderer.render(this._passScene, this._quadCamera);
         renderer.setRenderTarget(keep);
         this._needsClear = false;
-        this._screen.renderOrder = 1; // draw over the outgoing preset
         return true;
     }
 
@@ -180,6 +193,8 @@ export class MilkdropBase extends BaseVisualizer {
             uTexel: { value: new THREE.Vector2() },
             uInk: { value: 0 },
             uFade: { value: 1 },
+            uTile: { value: new THREE.Vector2(1, 1) },
+            uRelief: { value: 0 },
         };
         this._u = shared;
 
@@ -228,17 +243,58 @@ export class MilkdropBase extends BaseVisualizer {
             }),
         ));
         this._screen.frustumCulled = false;
+        this._viewport = viewport;
+        this.setShape(this.shape ?? '2D');
 
         this.setup();
         this.onResize(viewport);
     }
 
+    /** Shows the image on another surface: '2D', 'TUBE' (seen from inside), 'GLOBE' or 'RELIEF' (height = brightness). */
+    setShape(name) {
+        const screen = this._screen;
+        const material = screen.material;
+        const u = this._u;
+        this.shape = name;
+        screen.geometry.dispose();
+        screen.position.set(0, 0, 0);
+        screen.rotation.set(0, 0, 0);
+        screen.scale.set(1, 1, 1);
+        u.uRelief.value = 0;
+        u.uTile.value.set(1, 1);
+        material.side = THREE.DoubleSide;
+        material.depthTest = material.depthWrite = false;
+
+        if (name === 'TUBE') {
+            screen.geometry = new THREE.CylinderGeometry(6, 6, 90, 96, 1, true);
+            screen.rotation.x = Math.PI / 2;
+            screen.position.z = -33;
+            u.uTile.value.set(2, 4); // mirrored repeats hide the seam and fill the length
+        } else if (name === 'GLOBE') {
+            screen.geometry = new THREE.SphereGeometry(5, 96, 64);
+            u.uTile.value.set(2, 1);
+        } else if (name === 'RELIEF') {
+            screen.geometry = new THREE.PlaneGeometry(26, 26 / (this.aspect || 1.6), 280, 160);
+            screen.rotation.x = -1.15;
+            u.uRelief.value = 2.0;
+            material.depthTest = material.depthWrite = true; // hills must hide what's behind them
+        } else {
+            this.shape = '2D';
+            screen.geometry = new THREE.PlaneGeometry(1, 1);
+            screen.scale.set(this._viewport.worldWidth, this._viewport.worldHeight, 1);
+        }
+        material.needsUpdate = true;
+    }
+
     onResize({ width, height, worldWidth, worldHeight }) {
+        this._viewport = { worldWidth, worldHeight };
         // Cap the feedback image so big windows stay fast; it's soft by nature.
         const scale = Math.min(1, MAX_WIDTH / width);
         const w = Math.max(16, Math.round(width * scale));
         const h = Math.max(16, Math.round(height * scale));
         const aspect = w / h;
+        if (this.shape === '2D') this._screen.scale.set(worldWidth, worldHeight, 1);
+        if (w === this._size.x && h === this._size.y) return; // e.g. a shape change: keep the image
 
         this._size.set(w, h);
         for (const target of this._targets) target.setSize(w, h);
@@ -251,7 +307,6 @@ export class MilkdropBase extends BaseVisualizer {
         this._drawCamera.left = -aspect;
         this._drawCamera.right = aspect;
         this._drawCamera.updateProjectionMatrix();
-        this._screen.scale.set(worldWidth, worldHeight, 1);
         this._needsClear = true;
     }
 
@@ -267,6 +322,8 @@ export class MilkdropBase extends BaseVisualizer {
         const renderer = this.renderer;
         const u = this._u;
         const s = this._analyze(audio, dt, scaledTime);
+
+        if (this.shape === 'GLOBE') this._screen.rotation.y += 0.0025 * dt * s.speed;
 
         const m = this.motion;
         m.zoom = 1; m.rot = 0; m.dx = 0; m.dy = 0; m.cx = 0; m.cy = 0; m.sx = 1; m.sy = 1; m.warp = 0;
@@ -394,9 +451,17 @@ void main() {
 
 const SCREEN_VERTEX = /* glsl */ `
 varying vec2 vUv;
+uniform sampler2D uMain;
+uniform float uRelief;
 void main() {
     vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    vec3 pos = position;
+    if (uRelief > 0.0) {
+        // Relief: lift each vertex by how bright the image is there.
+        vec3 c = texture2D(uMain, uv).rgb;
+        pos.z += uRelief * max(c.r, max(c.g, c.b));
+    }
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
 }`;
 
 const COMMON = /* glsl */ `
@@ -458,10 +523,13 @@ void main() {
 
 const compFragment = (preset) => /* glsl */ `
 ${COMMON}
+uniform vec2 uTile;
+uniform float uRelief;
 ${preset.comp}
 
 void main() {
-    vec3 col = max(comp(vUv, toP(vUv)), 0.0);
+    vec2 uv = 1.0 - abs(mod(vUv * uTile, 2.0) - 1.0); // mirrored tiling; identity when uTile is 1
+    vec3 col = max(comp(uv, toP(uv)), 0.0);
     float top = max(col.r, max(col.g, col.b));
     float coverage = clamp(top, 0.0, 1.0);
     if (uInk > 0.5) {
@@ -473,6 +541,7 @@ void main() {
     } else {
         gl_FragColor = vec4(min(col, 1.0), coverage);
     }
+    if (uRelief > 0.0 && coverage < 0.03) discard; // empty relief shouldn't hide what's behind it
     gl_FragColor *= uFade;
     #include <colorspace_fragment>
 }`;

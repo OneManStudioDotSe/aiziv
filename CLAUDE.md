@@ -1,6 +1,6 @@
 # VIZIA — Audio Visualizer
 
-A high-performance, browser-native audio visualizer with 30 real-time WebGL visualizations driven by Web Audio API. Neo-brutalist UI design. Zero build tooling.
+A high-performance, browser-native audio visualizer with 37 real-time WebGL visualizations driven by Web Audio API. Neo-brutalist UI design. Zero build tooling.
 
 ## Project Structure
 
@@ -62,7 +62,9 @@ Adding a visualizer means one file plus one line in `registry.js`. Name and grou
 
 **Auto-rotate**: the AUTO toggle in the visuals panel (or the R key) moves to a random other visualizer of the current family every 15–22 s, switching on a bass hit when it can. Picking a visualizer by hand restarts the countdown.
 
-**Morphing**: when both the old and new visualizer extend `MilkdropBase`, `VisualizerHost` keeps the old one alive for `TIMINGS.morph` ms, the new one starts from the old one's image (`morphFrom`), and the two crossfade (`setFade`). Other visualizers switch instantly.
+**Morphing**: when both the old and new visualizer extend `MilkdropBase`, `VisualizerHost` keeps the old one alive for `TIMINGS.morph` ms, the new one starts from the old one's image (`morphFrom`), and the two crossfade (`setFade`). Presets that never fade (decay 1, e.g. Paint Spill) only crossfade. Other visualizers switch instantly.
+
+**Shapes**: a visualizer class can offer `static shapes = [{ name, camera }]`. The visuals panel then shows a SHAPE selector, `VisualizerHost.setShape(name)` applies that shape's camera and calls the visualizer's `setShape(name)`, and the choice carries over to the next visualizer that offers the same shape. `MilkdropBase` offers 2D, TUBE (seen from inside), GLOBE and RELIEF (height follows brightness), so every MILKDROP preset works on all four.
 
 **Fullscreen**: the last scene-controls button, or the F key, toggles fullscreen on the whole page. The button hides where the browser can't go fullscreen (iPhone Safari).
 
@@ -83,7 +85,7 @@ Adding a visualizer means one file plus one line in `registry.js`. Name and grou
 | PARTICLES | Hyper Speed (starfield), Plasma Dust |
 | EXPERIMENTAL | Liquid Surface, Voxel Pulse |
 | PREZIOTTE | Circle, Chop, Equal, Spin, Diagonal, Icosahedron, Hex Grid |
-| MILKDROP | Tunnel, Spikeball, Mandala, Glowsticks, Paint Spill, Reaction, Liquid Fire, Starburst, Vortex, Echo Hall, Julia, Aurora, Cells, Ripple |
+| MILKDROP | Tunnel, Spikeball, Mandala, Glowsticks, Paint Spill, Reaction, Liquid Fire, Starburst, Vortex, Echo Hall, Julia, Aurora, Cells, Ripple, Nebula, Scope, Skyline, Spiro, Fireflies, Hypno, Prism |
 
 ## Shared Parameters
 

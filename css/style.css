@@ -189,7 +189,7 @@ button:disabled { opacity: 0.3; cursor: not-allowed !important; filter: grayscal
 
 .sub-controls-area { max-height: 0; overflow: hidden; transition: max-height 0.4s cubic-bezier(0.25, 1, 0.5, 1), padding 0.4s; background: #ffffff; display: flex; flex-direction: column; gap: 1rem; }
 .sub-controls-area.expanded { max-height: 200px; padding: 1rem; border-top: 1px solid #ddd; }
-.controls-row { display: flex; gap: 2rem; }
+.controls-row { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; }
 .control-group { display: flex; flex-direction: column; gap: 0.5rem; text-align: left; }
 .control-label { font-family: var(--font-mono); font-size: 0.55rem; font-weight: 900; text-transform: uppercase; color: #666; }
 .step-selector { display: flex; gap: 4px; }

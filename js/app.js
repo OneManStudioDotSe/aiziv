@@ -51,6 +51,7 @@ class App {
             onSelect: (id) => this.selectVisualizer(id),
             onParamChange: (key, value) => this.setParam(key, value),
             onAutoToggle: () => this.toggleAuto(),
+            onShapeChange: (name) => this.setShape(name),
         });
         this.auto = new AutoRotate({ min: TIMINGS.autoRotateMin, max: TIMINGS.autoRotateMax });
         window.addEventListener('keydown', (e) => {
@@ -79,6 +80,11 @@ class App {
         return BACKGROUNDS[this.params.background].color;
     }
 
+    setShape(name) {
+        this.host.setShape(name);
+        this.visualsPanel.setShapes(this.host.shapes, this.host.active?.shape);
+    }
+
     toggleAuto() {
         this.auto.enabled = !this.auto.enabled;
         this.auto.reset();
@@ -98,6 +104,7 @@ class App {
         this.visualsPanel.setActive(this.host.activeId);
         if (!loaded) return;
         this.visualsPanel.showControls();
+        this.visualsPanel.setShapes(this.host.shapes, this.host.active?.shape);
         this.family = getVisualizer(id).group;
         this.applyParams(this.settings.get(this.family));
     }

@@ -163,6 +163,6 @@ export default class MyPreset extends MilkdropBase {
 }
 ```
 
-On light backgrounds the engine switches to "ink" automatically (saturated color, white becomes black), so presets don't handle backgrounds themselves. Read audio with `this.waveAt(t)` and `this.specAt(t)`.
+Every preset also works on the engine's 3D shapes (TUBE, GLOBE, RELIEF) with no extra code: the shape only changes the surface the finished image is shown on. On light backgrounds the engine switches to "ink" automatically (saturated color, white becomes black), so presets don't handle backgrounds themselves. Read audio with `this.waveAt(t)` and `this.specAt(t)`.
 
 `frame()` gets `bass`, `mid`, `treb` relative to their recent average (about 1 normally, higher on hits), `beat` (1 on a hit, fading), `isBeat`, `vol` and `time`. Coordinates run -1..1 vertically and -aspect..aspect horizontally. All parts are optional; see the file header and `md_tunnel.js` for the GLSL uniforms and helpers (`ramp()`, `rot2()`, `hash()`, `luma()`).
