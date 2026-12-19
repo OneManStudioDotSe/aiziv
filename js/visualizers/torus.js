@@ -1,58 +1,28 @@
 import * as THREE from 'three';
+import { BaseVisualizer } from '../core/BaseVisualizer.js';
 
-export default class TorusVisualizer {
-    constructor() {
-        this.mesh = null;
-        this.params = { speed: 3 };
-        this.palette = [0xff0066];
+/** Spinning wireframe torus that swells and glows with volume. */
+export default class TorusVisualizer extends BaseVisualizer {
+    static descriptor = { camera: { preset: 'front-3d', position: [0, 0, 10] } };
+
+    init() {
+        this.mesh = this.add(new THREE.Mesh(
+            new THREE.TorusGeometry(3, 1, 16, 100),
+            new THREE.MeshStandardMaterial({ wireframe: true, emissiveIntensity: 0.5 }),
+        ));
     }
 
-    setParams(params, palette) {
-        this.params = params;
-        this.palette = palette;
-        if (this.mesh) {
-            this.mesh.material.color.setHex(this.palette[0]);
-            this.mesh.material.emissive.setHex(this.palette[0]);
-        }
+    onParamsChanged() {
+        this.mesh.material.color.setHex(this.color(0));
+        this.mesh.material.emissive.setHex(this.color(0));
     }
 
-    init(scene, camera, renderer) {
-        const geo = new THREE.TorusGeometry(3, 1, 16, 100);
-        const mat = new THREE.MeshStandardMaterial({
-            color: this.palette[0],
-            wireframe: true,
-            emissive: this.palette[0],
-            emissiveIntensity: 0.5
-        });
+    update({ audio, dt }) {
+        const step = this.params.speed * 0.005 * dt;
+        this.mesh.rotation.x += step;
+        this.mesh.rotation.y += step * 0.5;
 
-        this.mesh = new THREE.Mesh(geo, mat);
-        scene.add(this.mesh);
-        camera.position.z = 10;
-    }
-
-    update(audio, time) {
-        if (!this.mesh) return;
-
-        const volume = audio.getVolume();
-        const data = audio.getFrequencyData();
-        const speedMult = this.params.speed * 0.005;
-
-        this.mesh.rotation.x += speedMult;
-        this.mesh.rotation.y += speedMult * 0.5;
-
-        if (data) {
-            const scale = 1 + volume * 1.2;
-            this.mesh.scale.setScalar(scale);
-            this.mesh.material.emissiveIntensity = volume * 4;
-        }
-    }
-
-    dispose(scene) {
-        if (this.mesh) {
-            scene.remove(this.mesh);
-            this.mesh.geometry.dispose();
-            this.mesh.material.dispose();
-            this.mesh = null;
-        }
+        this.mesh.scale.setScalar(1 + audio.volume * 1.2);
+        this.mesh.material.emissiveIntensity = audio.volume * 4;
     }
 }

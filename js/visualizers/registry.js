@@ -1,0 +1,48 @@
+/**
+ * Every visualizer in the app. To add one: create a file in this folder that
+ * extends BaseVisualizer, then add one line here. Groups appear in the menu in
+ * order of first appearance; the 01–05 numbers and A–G letters are derived.
+ *
+ * Name and group live only here so the menu renders without loading any modules,
+ * and a visualizer with a bug can't break the others.
+ */
+export const VISUALIZERS = [
+    { id: 'sphere',        name: 'Spectrum Sphere', group: '3D GEOMETRY',  load: () => import('./sphere.js') },
+    { id: 'neon_cube',     name: 'Neon Glow Cube',  group: '3D GEOMETRY',  load: () => import('./neon_cube.js') },
+    { id: 'torus',         name: 'Wireframe Torus', group: '3D GEOMETRY',  load: () => import('./torus.js') },
+
+    { id: 'bars',          name: 'Waveform Bars',   group: 'CLASSIC',      load: () => import('./bars.js') },
+    { id: 'oscilloscope',  name: 'Oscilloscope',    group: 'CLASSIC',      load: () => import('./oscilloscope.js') },
+
+    { id: 'starfield',     name: 'Hyper Speed',     group: 'PARTICLES',    load: () => import('./starfield.js') },
+    { id: 'plasma',        name: 'Plasma Dust',     group: 'PARTICLES',    load: () => import('./plasma.js') },
+
+    { id: 'liquid',        name: 'Liquid Surface',  group: 'EXPERIMENTAL', load: () => import('./liquid.js') },
+    { id: 'voxels',        name: 'Voxel Pulse',     group: 'EXPERIMENTAL', load: () => import('./voxels.js') },
+
+    { id: 'prez_circle',   name: 'Circle',          group: 'PREZIOTTE',    load: () => import('./prez_circle.js') },
+    { id: 'prez_chop',     name: 'Chop',            group: 'PREZIOTTE',    load: () => import('./prez_chop.js') },
+    { id: 'prez_equal',    name: 'Equal',           group: 'PREZIOTTE',    load: () => import('./prez_equal.js') },
+    { id: 'prez_spin',     name: 'Spin',            group: 'PREZIOTTE',    load: () => import('./prez_spin.js') },
+    { id: 'prez_diagonal', name: 'Diagonal',        group: 'PREZIOTTE',    load: () => import('./prez_diagonal.js') },
+    { id: 'prez_icosa',    name: 'Icosahedron',     group: 'PREZIOTTE',    load: () => import('./prez_icosa.js') },
+    { id: 'prez_hexgrid',  name: 'Hex Grid',        group: 'PREZIOTTE',    load: () => import('./prez_hexgrid.js') },
+];
+
+const byId = new Map();
+for (const entry of VISUALIZERS) {
+    if (byId.has(entry.id)) console.warn(`[registry] Duplicate visualizer id "${entry.id}".`);
+    byId.set(entry.id, entry);
+}
+
+export const getVisualizer = (id) => byId.get(id);
+
+/** [{ name, visualizers: [entry, ...] }] in menu order. */
+export function getGroups() {
+    const groups = new Map();
+    for (const entry of VISUALIZERS) {
+        if (!groups.has(entry.group)) groups.set(entry.group, []);
+        groups.get(entry.group).push(entry);
+    }
+    return [...groups].map(([name, visualizers]) => ({ name, visualizers }));
+}

@@ -1,0 +1,133 @@
+# Adding a Visualizer
+
+A visualizer is one ES module in `js/visualizers/` plus one line in `js/visualizers/registry.js`. Everything else is handled for you: menu entry, camera setup, speed/palette/background propagation, resize, cleanup, and error isolation.
+
+## 1. Create the file
+
+`js/visualizers/my_thing.js`:
+
+```js
+import * as THREE from 'three';
+import { BaseVisualizer } from '../core/BaseVisualizer.js';
+import { damp } from '../core/math.js';
+
+const COUNT = 32;
+
+export default class MyThingVisualizer extends BaseVisualizer {
+    // Camera: pick a preset and override any field you need (see "Camera" below).
+    static descriptor = { camera: { preset: 'front-3d' } };
+
+    // Build your objects. Anything passed to this.add() is removed and disposed automatically.
+    init({ camera, renderer, viewport }) {
+        const geometry = new THREE.BoxGeometry(0.3, 1, 0.3);   // share geometry where you can
+        this.items = Array.from({ length: COUNT }, (_, i) => {
+            const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
+            mesh.position.x = (i - COUNT / 2) * 0.4;
+            return this.add(mesh);
+        });
+    }
+
+    // Palette or speed changed. Also runs once right after init(), so colors only live here.
+    onParamsChanged() {
+        this.items.forEach((mesh, i) => mesh.material.color.setHex(this.color(i)));
+    }
+
+    // Every frame.
+    update({ audio, dt, scaledTime }) {
+        const k = damp(0.15, dt);                                // frame-rate independent smoothing
+        this.items.forEach((mesh, i) => {
+            const target = 0.1 + audio.bin(i / COUNT, 0.5) * 6;  // first half of the spectrum
+            mesh.scale.y = THREE.MathUtils.lerp(mesh.scale.y, target, k);
+        });
+        this.root.rotation.y = Math.sin(scaledTime * 0.0005) * 0.3; // phase follows SPEED smoothly
+    }
+
+    // Optional: onResize(viewport) and onDispose() (for things not under this.root).
+}
+```
+
+## 2. Register it
+
+Add one line to `VISUALIZERS` in `js/visualizers/registry.js`:
+
+```js
+{ id: 'my_thing', name: 'My Thing', group: 'EXPERIMENTAL', load: () => import('./my_thing.js') },
+```
+
+`group` is a menu category. Use an existing one or a new name, which creates a new category. Categories show up in order of first appearance.
+
+## 3. Check it
+
+```bash
+python3 -m http.server 8080
+```
+
+- Open `http://localhost:8080/dev/smoke.html`. Your visualizer must PASS. The page runs it through silence, a sweep, full scale, long frames, every speed and palette, a resize and a dispose, and then checks for errors, non-finite transforms and leaked GPU resources.
+- Open `http://localhost:8080`, pick it from the menu and play some music.
+
+---
+
+## Reference
+
+### What `update(frame)` receives
+
+| Field | Meaning |
+|---|---|
+| `audio` | The shared `AudioFrame` for this frame (see below). It's overwritten every frame, so don't keep references to it. |
+| `dt` | Frame length relative to 60 fps (1.0 at 60 fps, 0.5 at 120 fps, at most 3). Multiply per-frame increments by it: `rotation.y += speed * 0.002 * dt`. |
+| `scaledTime` | The sum of `delta × speed`, in ms. Use it for phases: `Math.sin(scaledTime * 0.001)`. It stays continuous when SPEED changes. |
+| `time` | Elapsed ms (clamped per frame), not scaled by speed. |
+| `delta` | This frame's length in ms (clamped to 50). |
+
+Use `damp(k, dt)` from `js/core/math.js` instead of a raw per-frame lerp factor `k`.
+
+### `AudioFrame`
+
+| Field | Meaning |
+|---|---|
+| `frequency` | `Uint8Array` of 1024 FFT bins (0–255), from low to high frequency. Zero-filled before any source is chosen. |
+| `waveform` | `Uint8Array` of 1024 time-domain samples, where 128 is silence. |
+| `volume` | Loudest bin, 0–1. |
+| `peak` | Loudest bin as a raw value (0–255). Normalize with `value / (audio.peak \|\| 1)`. |
+| `energy` | Mean of all bins, 0–1. |
+| `bass`, `mid`, `treble` | Mean energy of 20–250 Hz, 250–4000 Hz and 4–16 kHz, each 0–1. |
+| `active` | `true` while a file is playing or the mic is live. |
+| `bin(t, range = 1)` | Normalized value at relative position `t` (0–1) within the first `range` of the spectrum. |
+
+The analyser taps the signal before the volume control, so visuals react the same at any volume. Visualizers never touch the Web Audio API directly.
+
+### Camera
+
+`static descriptor = { camera: { preset, type, position, lookAt, fov, orthoScale, orbit } }`. Every field except `preset` overrides the preset. Presets live in `js/core/CameraManager.js`:
+
+| Preset | Type | Position → look-at |
+|---|---|---|
+| `front-3d` (default) | perspective | `[0, 5, 12]` → origin |
+| `close-up-3d` | perspective | `[0, 0, 8]` |
+| `elevated-3d` | perspective | `[0, 8, 12]` |
+| `isometric-3d` | perspective | `[10, 10, 10]` |
+| `diagonal-3d` | perspective | `[4, 4, 8]` |
+| `top-down` | perspective | `[0, 20, 0.001]`, fov 60 |
+| `wide-3d` | perspective | `[0, 0, 25]` |
+| `front-2d` | orthographic | `[0, 0, 50]`, visible area `20 × 20·aspect` world units |
+
+Perspective cameras get OrbitControls unless you set `orbit: false`; orthographic ones never do. Zoom, pan and reset in the scene controls work for both, and Reset returns to your descriptor's framing. To add a shared preset, call `CameraManager.registerPreset(name, config)`.
+
+### `viewport` (in `init` and `onResize`)
+
+`{ width, height, aspect, worldWidth, worldHeight }`. The `world*` values are the area visible at the focus plane: the frustum for 2D, or the look-at distance for 3D. Use them to fill the screen, as `prez_chop.js` and `prez_equal.js` do.
+
+### `BaseVisualizer` helpers
+
+- `this.add(...objects)` adds the objects under `this.root` and returns the first one.
+- `this.color(i)` returns the palette color as a hex number, wrapping around the palette.
+- `this.gradient(t, targetColor?)` returns a smooth `THREE.Color` through the whole palette at `t` (0–1).
+- `this.params.speed` is 1–5, and `this.palette` is an array of hex numbers.
+
+### Rules
+
+- Implement `onParamsChanged()` if anything you draw uses palette colors (GEMINI.md mandate).
+- Don't allocate in `update()` (`new THREE.Color`, `clone()`, array spreads). Cache what you need in `init` or `onParamsChanged`.
+- For hundreds of similar objects, use one `THREE.InstancedMesh` (see `starfield.js` and `voxels.js`), not hundreds of meshes.
+- Set `frustumCulled = false` on objects whose vertices you move every frame.
+- If `init()` throws, the previous visualizer keeps running. If `update()` throws, your visualizer is paused and the error is logged once.

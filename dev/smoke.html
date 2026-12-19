@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VIZIA // SMOKE TEST</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1.5' y='1.5' width='13' height='13' fill='%23ff3e00' stroke='%23000' stroke-width='3'/%3E%3C/svg%3E">
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+    <style>
+        body { font-family: "Roboto Mono", "Courier New", monospace; background: #f0f0f0; padding: 1rem; margin: 0; }
+        h1 { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-weight: 900; letter-spacing: -1px; }
+        h2 { font-size: 0.9rem; margin-top: 2rem; }
+        p { max-width: 70ch; font-size: 0.8rem; }
+        canvas { border: 3px solid #000; box-shadow: 3px 3px 0 #000; width: 320px; height: 180px; display: block; margin: 1rem 0; }
+        table { border-collapse: collapse; border: 3px solid #000; background: #fff; box-shadow: 3px 3px 0 #000; font-size: 0.75rem; }
+        th, td { border: 1px solid #000; padding: 0.3rem 0.6rem; text-align: left; vertical-align: top; }
+        .pass { color: #0a7d3b; font-weight: bold; }
+        .fail { color: #ff3e00; font-weight: bold; }
+        button { font: inherit; font-weight: bold; background: #fff; border: 3px solid #000; box-shadow: 3px 3px 0 #000; padding: 0.4rem 0.8rem; cursor: pointer; }
+        button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
+        #summary { font-weight: bold; font-size: 1rem; }
+    </style>
+</head>
+<body>
+    <h1>VIZIA // SMOKE TEST</h1>
+    <p>For every visualizer in the registry, this page mounts it, runs 120 frames of synthetic audio (silence, a sweep, full scale, plus long frames), cycles every speed and palette, resizes, and disposes. A visualizer passes when nothing throws or logs an error, every object transform stays finite, and the geometry/texture counts and scene children return to where they started.</p>
+    <p id="summary" data-status="running">Running…</p>
+    <canvas id="stage" width="320" height="180"></canvas>
+    <table id="results">
+        <thead><tr><th>Visualizer</th><th>Result</th><th>Details</th></tr></thead>
+        <tbody></tbody>
+    </table>
+
+    <h2>AUDIO ENGINE</h2>
+    <p>Needs a click because browsers only start audio after a user gesture. Plays two generated tones (440 Hz, then 880 Hz) through the real AudioEngine at zero volume and checks that the second file reaches the analyser too.</p>
+    <button id="run-audio" type="button">RUN AUDIO CHECKS</button>
+    <p id="audio-summary" data-status="idle"></p>
+    <table id="audio-results">
+        <thead><tr><th>Check</th><th>Result</th><th>Details</th></tr></thead>
+        <tbody></tbody>
+    </table>
+
+    <script type="module" src="smoke.js"></script>
+</body>
+</html>

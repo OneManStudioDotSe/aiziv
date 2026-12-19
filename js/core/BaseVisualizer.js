@@ -1,103 +1,108 @@
 import * as THREE from 'three';
 
+/**
+ * Base class for every visualizer. See _docs/ADDING_VISUALIZERS.md.
+ *
+ * Subclasses override (all optional):
+ *   static descriptor = { camera: { preset, ...overrides } }
+ *   init(ctx)            build objects; add them with this.add(obj). ctx = { camera, renderer, viewport }
+ *   update(frame)        every animation frame. frame = { audio, time, delta, dt, scaledTime }
+ *   onParamsChanged()    speed or palette changed; also runs once right after init()
+ *   onResize(viewport)   window resized
+ *   onDispose()          free anything that isn't under this.root (textures, render targets, listeners)
+ *
+ * Everything added under this.root is removed and disposed automatically.
+ */
 export class BaseVisualizer {
+    static descriptor = { camera: { preset: 'front-3d' } };
+
     constructor() {
+        this.root = new THREE.Group();
         this.params = { speed: 3 };
         this.palette = [0xff3e00, 0x00ffcc, 0xffffff];
-        this._tracked = [];
-        this._disposed = false;
+        this.mounted = false;
     }
 
-    // --- Lifecycle ---
+    // --- Hooks (override) --------------------------------------------------
+
+    init(ctx) {}
+    update(frame) {}
+    onParamsChanged() {}
+    onResize(viewport) {}
+    onDispose() {}
+
+    // --- Helpers -----------------------------------------------------------
+
+    /** Adds objects under this.root and returns the first one. */
+    add(...objects) {
+        this.root.add(...objects);
+        return objects[0];
+    }
+
+    /** Palette color as a hex number, wrapping around the palette. */
+    color(index) {
+        const p = this.palette;
+        return p[((index % p.length) + p.length) % p.length];
+    }
+
+    /** Writes a smooth gradient through the whole palette at t (0–1) into `target`. */
+    gradient(t, target = new THREE.Color()) {
+        const p = this.palette;
+        const scaled = t * p.length;
+        const from = Math.floor(scaled) % p.length;
+        const to = (from + 1) % p.length;
+        return target.setHex(p[from]).lerp(_tmpColor.setHex(p[to]), scaled % 1);
+    }
+
+    // --- Host API (called by VisualizerHost, don't override) ---------------
 
     setParams(params, palette) {
         this.params = params;
         this.palette = palette;
+        if (this.mounted) this.onParamsChanged();
+    }
+
+    mount(scene, ctx) {
+        scene.add(this.root);
+        this.init(ctx);
+        this.mounted = true;
         this.onParamsChanged();
     }
 
-    onParamsChanged() {}
-
-    // --- Speed helpers ---
-
-    getSpeedFactor(base = 0.002) {
-        return this.params.speed * base;
+    resize(viewport) {
+        if (this.mounted) this.onResize(viewport);
     }
 
-    getLerpSpeed(base = 0.05) {
-        return this.params.speed * base;
+    dispose(scene) {
+        this.onDispose();
+        scene.remove(this.root);
+        disposeTree(this.root);
+        this.root.clear();
+        this.mounted = false;
     }
+}
 
-    getSpeedNormalized() {
-        return this.params.speed / 5;
-    }
+const _tmpColor = new THREE.Color();
 
-    // --- Audio helpers ---
-
-    // Maps a normalizedPos (0–1) across the visual array to a frequency value (0–1).
-    // rangeEnd limits how much of the FFT is used (0.5 = musical range only).
-    getFreqBin(audio, normalizedPos, rangeEnd = 0.5) {
-        const data = audio.getFrequencyData();
-        if (!data) return 0;
-        const bin = Math.floor(normalizedPos * data.length * rangeEnd);
-        return data[Math.min(bin, data.length - 1)] / 255;
-    }
-
-    // Returns average energy (0–1) for a named frequency band.
-    // Band bin ranges are derived from 44100 Hz / FFT 2048 ≈ 21.5 Hz/bin.
-    getFreqBand(audio, bandName) {
-        const data = audio.getFrequencyData();
-        if (!data) return 0;
-        const bands = {
-            'sub-bass': [0,   4],
-            'bass':     [4,   20],
-            'low-mid':  [20,  60],
-            'mid':      [60,  150],
-            'high-mid': [150, 300],
-            'high':     [300, 512],
-        };
-        const [start, end] = bands[bandName] || bands['mid'];
-        let sum = 0;
-        for (let i = start; i < end; i++) sum += data[i];
-        return sum / ((end - start) * 255);
-    }
-
-    // --- Color helpers ---
-
-    getPaletteColor(index) {
-        const hex = this.palette[index % this.palette.length];
-        return new THREE.Color(hex);
-    }
-
-    applyPaletteToMaterials(materials) {
-        materials.forEach((mat, i) => {
-            mat.color.setHex(this.palette[i % this.palette.length]);
-        });
-    }
-
-    lerpColor(colorObj, targetHex, t) {
-        colorObj.lerp(new THREE.Color(targetHex), t);
-    }
-
-    // --- Dispose helpers ---
-
-    track(object, opts = { geometry: true, material: true }) {
-        this._tracked.push({ object, opts });
-    }
-
-    _disposeTracked(scene) {
-        this._tracked.forEach(({ object, opts }) => {
-            scene.remove(object);
-            if (opts.geometry && object.geometry) object.geometry.dispose();
-            if (opts.material && object.material) {
-                if (Array.isArray(object.material)) {
-                    object.material.forEach(m => m.dispose());
-                } else {
-                    object.material.dispose();
-                }
+/** Disposes every geometry, material and material texture under `root`, each once. */
+export function disposeTree(root) {
+    const seen = new Set();
+    const free = (resource) => {
+        if (resource && !seen.has(resource)) {
+            seen.add(resource);
+            resource.dispose();
+        }
+    };
+    root.traverse((obj) => {
+        free(obj.geometry);
+        const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const material of materials) {
+            if (!material) continue;
+            for (const value of Object.values(material)) {
+                if (value?.isTexture) free(value);
             }
-        });
-        this._tracked = [];
-        this._disposed = true;
-    }
+            free(material);
+        }
+        if (obj.isInstancedMesh) obj.dispose();
+    });
 }

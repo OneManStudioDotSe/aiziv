@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>VIZIA // AUDIO VISUALIZER</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1.5' y='1.5' width='13' height='13' fill='%23ff3e00' stroke='%23000' stroke-width='3'/%3E%3C/svg%3E">
     <!-- Three.js Import Map -->
     <script type="importmap">
         {
@@ -15,7 +16,7 @@
         }
     </script>
     <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@1.24.0"></script>
+    <script defer src="https://unpkg.com/lucide@1.24.0"></script>
 </head>
 <body>
     <div id="ui-container">
@@ -52,25 +53,26 @@
                                 </div>
                                 <div class="progress-bar-container">
                                     <div id="progress-bar-fill"></div>
-                                    <input type="range" id="progress-slider" min="0" max="100" value="0">
+                                    <input type="range" id="progress-slider" min="0" max="100" step="0.1" value="0" aria-label="Seek" disabled>
                                 </div>
                             </div>
-                            <button id="btn-toggle-play" class="btn-sm" title="Play/Pause">
-                                <i id="play-pause-icon" data-lucide="play"></i>
+                            <button id="btn-toggle-play" class="btn-sm" title="Play" disabled>
+                                <i class="icon-play" data-lucide="play"></i>
+                                <i class="icon-pause hidden" data-lucide="pause"></i>
                             </button>
                         </div>
                         
                         <div class="brutal-volume-section">
                             <span>VOL</span>
-                            <div id="volume-meter" class="volume-meter">
-                                <div class="vol-segment"></div>
-                                <div class="vol-segment"></div>
-                                <div class="vol-segment"></div>
-                                <div class="vol-segment"></div>
-                                <div class="vol-segment"></div>
-                                <div class="vol-segment"></div>
-                                <div class="vol-segment"></div>
-                                <div class="vol-segment"></div>
+                            <div id="volume-meter" class="volume-meter" role="group" aria-label="Volume">
+                                <button type="button" class="vol-segment btn-reset"></button>
+                                <button type="button" class="vol-segment btn-reset"></button>
+                                <button type="button" class="vol-segment btn-reset"></button>
+                                <button type="button" class="vol-segment btn-reset"></button>
+                                <button type="button" class="vol-segment btn-reset"></button>
+                                <button type="button" class="vol-segment btn-reset"></button>
+                                <button type="button" class="vol-segment btn-reset"></button>
+                                <button type="button" class="vol-segment btn-reset"></button>
                             </div>
                         </div>
                     </div>
@@ -121,8 +123,5 @@
     <canvas id="main-canvas"></canvas>
 
     <script type="module" src="js/app.js"></script>
-    <script>
-        lucide.createIcons();
-    </script>
 </body>
 </html>

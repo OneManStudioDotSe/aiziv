@@ -1,18 +1,28 @@
 # VIZIA — Audio Visualizer
 
-A high-performance, browser-native audio visualizer with 13 real-time WebGL visualizations driven by Web Audio API. Neo-brutalist UI design. Zero build tooling.
+A high-performance, browser-native audio visualizer with 16 real-time WebGL visualizations driven by Web Audio API. Neo-brutalist UI design. Zero build tooling.
 
 ## Project Structure
 
 ```
-/index.html              — Entry point, Three.js import map
-/js/app.js               — Orchestration: UI, visualizer loading, parameter propagation
-/js/audio-engine.js      — Web Audio API wrapper: FFT, waveform, volume, playback
-/js/stream-resolver.js   — Experimental stream proxy (YouTube/SoundCloud/Bandcamp)
-/js/visualizers/*.js     — One class per visualizer: init / update / dispose
-/css/style.css           — Neo-brutalist design system, Zen Mode, all panels
-/GEMINI.md               — Core design & technical mandates (read before touching anything)
-/CONTROLS.md             — Visualizer parameter contract
+/index.html                    — Entry point, Three.js import map
+/js/app.js                     — Composition root: builds everything, wires callbacks, runs the render loop
+/js/config.js                  — Palettes, backgrounds, defaults, timings, audio settings
+/js/core/AudioEngine.js        — Web Audio graph, sources (file/mic), per-frame AudioFrame
+/js/core/Stage.js              — Renderer, scene, lights, background color
+/js/core/CameraManager.js      — Camera presets, apply/zoom/pan/reset, OrbitControls
+/js/core/VisualizerHost.js     — Race-safe loading, mounting, updating, disposing of visualizers
+/js/core/BaseVisualizer.js     — Base class every visualizer extends
+/js/core/math.js, tween.js     — damp/clamp/easing, cancellable tweens
+/js/ui/*.js                    — One module per panel: SourcePanel, VisualsPanel, SceneControls, StatsPanel, ZenMode
+/js/visualizers/registry.js    — The list of visualizers (id, name, group, lazy loader)
+/js/visualizers/*.js           — One class per visualizer
+/css/style.css                 — Neo-brutalist design system, Zen Mode, all panels
+/dev/smoke.html                — Test page: runs every visualizer + audio engine checks
+/GEMINI.md                     — Core design & technical mandates (read before touching anything)
+/_docs/ADDING_VISUALIZERS.md   — How to add a visualizer (template + API reference)
+/_docs/CONTROLS.md             — Visualizer parameter contract
+/_docs/IDEAS.md                — Future feature ideas
 ```
 
 ## Running
@@ -21,34 +31,38 @@ A high-performance, browser-native audio visualizer with 13 real-time WebGL visu
 python3 -m http.server 8080
 # or: npx serve .
 ```
-Open `http://localhost:8080`. No install, no build.
+Open `http://localhost:8080`. No install, no build. Test page: `http://localhost:8080/dev/smoke.html`. All rows must PASS after any change to a visualizer or core module.
 
 ## Architecture
 
-**App.js** orchestrates everything: loads visualizer modules dynamically on user selection, relays audio data each frame, and manages UI state.
+**app.js** is the only place modules meet. UI modules take dependencies and callbacks in their constructors, and there is no global state or event bus. Each frame it calls `audio.sample()` once, builds a frame object, and passes it to the active visualizer.
 
-**AudioEngine** is the single source of truth for audio. All visualizers pull from it — never create separate audio contexts.
+**AudioEngine** is the single source of truth for audio. Graph: file `elementSource → analyser` and `elementSource → gain → destination`; mic `micSource → analyser` only (never audible, so no feedback). The analyser taps before the volume gain. It emits `statechange` and `error` events, which the UI listens to.
 
-**Visualizer contract** — every visualizer must implement:
+**Visualizer contract**: extend `BaseVisualizer` and override what you need. See `_docs/ADDING_VISUALIZERS.md`.
 ```js
-constructor()
-init(scene, camera, renderer)   // setup Three.js geometry
-update(audioData, time)          // called every frame
-setParams(params, palette)       // called on speed/palette/bg change
-dispose(scene)                   // cleanup geometries & materials
+static descriptor = { camera: { preset: 'front-3d', ...overrides } }
+init({ camera, renderer, viewport })    // build objects, add with this.add(obj)
+update({ audio, time, delta, dt, scaledTime })   // every frame; dt = 1 at 60 fps
+onParamsChanged()                       // speed/palette changed; also runs once after init
+onResize(viewport)                      // optional
+onDispose()                             // optional; everything under this.root is disposed automatically
 ```
+Adding a visualizer means one file plus one line in `registry.js`. Name and group live only in the registry.
 
-**Dual camera system**: Perspective camera for 3D visualizers (OrbitControls active), Orthographic for Preziotte 2D set (fixed). App.js switches automatically on visualizer change.
+**Camera**: each visualizer declares its camera. `CameraManager.apply()` fully resets position, target and zoom on every switch. Perspective presets get OrbitControls, and the `front-2d` orthographic preset is used by the Preziotte set. Zoom, pan and reset work in both modes.
 
-**Zen Mode**: 5s inactivity triggers UI auto-minimize. All four panels shrink to 44px icon buttons. Any mouse/touch activity restores them.
+**VisualizerHost**: dropped loads never mount, the previous visualizer keeps running if the next one fails to load, and a visualizer that throws in `update()` is paused and logged once.
+
+**Zen Mode**: 5s without pointer, touch, wheel or keyboard activity minimizes all four panels to 44px icon buttons. Any activity restores them.
 
 ## Mandates (from GEMINI.md — non-negotiable)
 
 1. **Neo-Brutalist aesthetics only**: solid 3px black borders, hard 3px offset shadows (no blur), stark white `#f0f0f0` / accent orange-red `#ff3e00` / cyan `#00ffcc`.
 2. **Zero build process**: pure Vanilla JS + ES Modules + import maps. No Vite, Webpack, Babel, or npm install.
 3. **Visualization is the hero**: UI is secondary. Zen Mode must always work.
-4. **Centralized audio**: all audio data through `AudioEngine`, never bypass it.
-5. **All new visualizers must implement `setParams(params, palette)`**.
+4. **Centralized audio**: all audio data comes through `AudioEngine` (as the per-frame `AudioFrame`); never bypass it.
+5. **All new visualizers must implement `onParamsChanged()`** for palette/speed (the base class's `setParams(params, palette)` calls it).
 
 ## Visualizer Categories
 
@@ -67,9 +81,11 @@ All visualizers respond to:
 - **PALETTE** (4 options): Vizia Classic, Cyberpunk, Terminal, Construction
 - **BACKGROUND** (5 options): animated 600ms eased color transition
 
+Values live in `js/config.js`.
+
 ## Known Constraints
 
-- Stream resolution (YouTube/SoundCloud) has CORS limitations — needs a backend proxy to fully work
-- Camera controls (OrbitControls) are not touch-optimized for mobile
+- No streaming sources (YouTube/SoundCloud); they'd need a backend proxy. Only mic and local files are supported.
+- Camera controls (OrbitControls) are not touch-optimized for mobile, and the visuals panel is 600px wide.
 - No fullscreen API integration yet
 - All parameters are global — no per-visualizer memory

@@ -1,0 +1,140 @@
+import { toCss } from '../config.js';
+import { byId, h, setPressed } from './dom.js';
+
+/**
+ * Bottom-right panel: category row, the visualizers of the open category, and
+ * the shared SPEED / PALETTE / BACKGROUND selectors.
+ *
+ * Callbacks: onSelect(id), onParamChange(key, value).
+ */
+export class VisualsPanel {
+    constructor({ groups, palettes, backgrounds, speedSteps, params, onSelect, onParamChange }) {
+        this.groups = groups;
+        this.onSelect = onSelect;
+        this.onParamChange = onParamChange;
+        this.activeId = null;
+        this.openGroup = null;
+
+        this.el = {
+            row: byId('category-row'),
+            items: byId('sub-visuals-area'),
+            controls: byId('sub-controls-area'),
+        };
+
+        this._buildCategories();
+        this._buildControls({ palettes, backgrounds, speedSteps });
+        this.setParams(params);
+    }
+
+    /** Highlights the visualizer that is actually running. */
+    setActive(id) {
+        this.activeId = id;
+        for (const item of this.el.items.querySelectorAll('.sub-item')) {
+            setPressed(item, item.dataset.id === id);
+        }
+    }
+
+    setParams(params) {
+        for (const [key, buttons] of Object.entries(this.controlButtons)) {
+            buttons.forEach((btn, i) => setPressed(btn, i === this._indexFor(key, params[key])));
+        }
+    }
+
+    showControls() {
+        this.el.controls.classList.add('expanded');
+    }
+
+    // --- Build -------------------------------------------------------------
+
+    _buildCategories() {
+        this.categoryButtons = this.groups.map((group, i) => {
+            const btn = h('button', {
+                type: 'button',
+                class: 'category-item btn-reset',
+                'aria-pressed': 'false',
+                onClick: () => this._toggleGroup(group, btn),
+            }, [
+                h('span', { class: 'category-name', text: group.name }),
+                h('span', { class: 'category-number', text: String(i + 1).padStart(2, '0') }),
+            ]);
+            return btn;
+        });
+        this.el.row.replaceChildren(...this.categoryButtons);
+    }
+
+    _toggleGroup(group, btn) {
+        const opening = this.openGroup !== group;
+        this.categoryButtons.forEach((b) => setPressed(b, false));
+        this.el.items.classList.remove('expanded');
+        this.el.controls.classList.remove('expanded');
+        this.el.items.replaceChildren();
+        this.openGroup = null;
+        if (!opening) return;
+
+        this.openGroup = group;
+        setPressed(btn, true);
+        this.el.items.classList.add('expanded');
+        this.el.items.replaceChildren(...group.visualizers.map((viz, i) => {
+            const item = h('button', {
+                type: 'button',
+                class: 'sub-item btn-reset',
+                'data-id': viz.id,
+                'aria-pressed': 'false',
+                style: { animationDelay: `${i * 0.05}s` },
+                onClick: () => {
+                    this.setActive(viz.id);
+                    this.onSelect(viz.id);
+                },
+            }, [
+                h('span', { class: 'sub-name', text: viz.name }),
+                h('span', { class: 'sub-letter', text: String.fromCharCode(65 + i) }),
+            ]);
+            return item;
+        }));
+        this.setActive(this.activeId);
+    }
+
+    _buildControls({ palettes, backgrounds, speedSteps }) {
+        const speed = Array.from({ length: speedSteps }, (_, i) => h('button', {
+            type: 'button',
+            class: 'step-box btn-reset',
+            title: `Speed ${i + 1}`,
+            text: String(i + 1),
+            onClick: () => this.onParamChange('speed', i + 1),
+        }));
+
+        const palette = palettes.map((p, i) => h('button', {
+            type: 'button',
+            class: 'palette-box btn-reset',
+            title: p.name,
+            'aria-label': `Palette: ${p.name}`,
+            onClick: () => this.onParamChange('palette', i),
+        }, p.colors.map((c) => h('span', { class: 'swatch', style: { backgroundColor: toCss(c) } }))));
+
+        const background = backgrounds.map((b, i) => h('button', {
+            type: 'button',
+            class: 'bg-box btn-reset',
+            title: b.name,
+            'aria-label': `Background: ${b.name}`,
+            style: { backgroundColor: toCss(b.color) },
+            onClick: () => this.onParamChange('background', i),
+        }));
+
+        this.controlButtons = { speed, palette, background };
+
+        const group = (label, cls, buttons) => h('div', { class: 'control-group' }, [
+            h('span', { class: 'control-label', text: label }),
+            h('div', { class: cls, role: 'group', 'aria-label': label }, buttons),
+        ]);
+
+        this.el.controls.replaceChildren(h('div', { class: 'controls-row' }, [
+            group('SPEED', 'step-selector', speed),
+            group('PALETTE', 'palette-selector', palette),
+            group('BACKGROUND', 'background-selector', background),
+        ]));
+    }
+
+    _indexFor(key, value) {
+        return key === 'speed' ? value - 1 : value;
+    }
+}

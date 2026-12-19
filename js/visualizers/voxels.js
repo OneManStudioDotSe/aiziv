@@ -1,82 +1,56 @@
 import * as THREE from 'three';
+import { BaseVisualizer } from '../core/BaseVisualizer.js';
+import { damp } from '../core/math.js';
 
-export default class VoxelVisualizer {
-    static descriptor = {
-        id: 'voxels',
-        name: 'Voxel Pulse',
-        group: 'EXPERIMENTAL',
-        perspective: '3d',
-        camera: { preset: 'isometric-3d', orbitEnabled: true },
-        audio: { usesFrequency: true, usesWaveform: false, frequencyFocus: 'full' },
-    };
+const GRID = 10;
+const SPACING = 1.2;
 
-    constructor() {
-        this.group = null;
-        this.voxels = [];
-        this.gridSize = 10;
-        this.params = { speed: 3 };
-        this.palette = [0xffffff, 0x00ffcc];
-    }
+/** Grid of cubes that rise and change color with the spectrum. One instanced draw call. */
+export default class VoxelVisualizer extends BaseVisualizer {
+    static descriptor = { camera: { preset: 'isometric-3d' } };
 
-    setParams(params, palette) {
-        this.params = params;
-        this.palette = palette;
-    }
+    init() {
+        const count = GRID * GRID;
+        this.voxels = this.add(new THREE.InstancedMesh(
+            new THREE.BoxGeometry(0.8, 0.8, 0.8),
+            new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.5, roughness: 0.2 }),
+            count,
+        ));
+        this.voxels.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        this.voxels.frustumCulled = false;
 
-    init(scene, camera, renderer) {
-        this.group = new THREE.Group();
-        scene.add(this.group);
-
-        const geo = new THREE.BoxGeometry(0.8, 0.8, 0.8);
-        
-        for (let x = -this.gridSize/2; x < this.gridSize/2; x++) {
-            for (let z = -this.gridSize/2; z < this.gridSize/2; z++) {
-                const mat = new THREE.MeshStandardMaterial({
-                    color: 0xffffff,
-                    metalness: 0.5,
-                    roughness: 0.2
-                });
-                const voxel = new THREE.Mesh(geo, mat);
-                voxel.position.set(x * 1.2, 0, z * 1.2);
-                this.voxels.push(voxel);
-                this.group.add(voxel);
+        this.cells = [];
+        for (let x = -GRID / 2; x < GRID / 2; x++) {
+            for (let z = -GRID / 2; z < GRID / 2; z++) {
+                this.cells.push({ x: x * SPACING, z: z * SPACING, height: 1 });
             }
         }
-
+        this.low = new THREE.Color();
+        this.high = new THREE.Color();
+        this.tmpColor = new THREE.Color();
+        this.matrix = new THREE.Matrix4();
+        this.cells.forEach((_, i) => this.voxels.setColorAt(i, this.tmpColor.setHex(0xffffff)));
     }
 
-    update(audio, time) {
-        if (!this.group) return;
+    onParamsChanged() {
+        this.low.setHex(this.color(0));
+        this.high.setHex(this.palette[1] ?? this.palette[0]);
+    }
 
-        const data = audio.getFrequencyData();
-        const lerpSpeed = this.params.speed * 0.05;
-        const col1 = new THREE.Color(this.palette[0]);
-        const col2 = new THREE.Color(this.palette[1] || this.palette[0]);
+    update({ audio, dt }) {
+        const data = audio.frequency;
+        const k = damp(this.params.speed * 0.05, dt);
 
-        this.voxels.forEach((voxel, i) => {
-            const bin = i % 128;
-            const ratio = data ? data[bin] / 255 : 0;
-            
-            const targetY = ratio * 8;
-            voxel.scale.y = THREE.MathUtils.lerp(voxel.scale.y, 0.1 + targetY, lerpSpeed);
-            voxel.position.y = voxel.scale.y / 2;
-            
-            // Color interpolation based on height
-            voxel.material.color.copy(col1).lerp(col2, ratio);
+        this.cells.forEach((cell, i) => {
+            const ratio = data[i % 128] / 255;
+            cell.height = THREE.MathUtils.lerp(cell.height, 0.1 + ratio * 8, k);
+            this.matrix.makeScale(1, cell.height, 1).setPosition(cell.x, cell.height / 2, cell.z);
+            this.voxels.setMatrixAt(i, this.matrix);
+            this.voxels.setColorAt(i, this.tmpColor.copy(this.low).lerp(this.high, ratio));
         });
+        this.voxels.instanceMatrix.needsUpdate = true;
+        this.voxels.instanceColor.needsUpdate = true;
 
-        this.group.rotation.y += 0.001 * this.params.speed;
-    }
-
-    dispose(scene) {
-        if (this.group) {
-            scene.remove(this.group);
-            this.voxels.forEach(v => {
-                v.geometry.dispose();
-                v.material.dispose();
-            });
-            this.voxels = [];
-            this.group = null;
-        }
+        this.root.rotation.y += 0.001 * this.params.speed * dt;
     }
 }

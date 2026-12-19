@@ -1,82 +1,60 @@
 import * as THREE from 'three';
+import { BaseVisualizer } from '../core/BaseVisualizer.js';
 
-export default class PlasmaVisualizer {
-    constructor() {
-        this.points = null;
-        this.particleCount = 5000;
-        this.params = { speed: 3 };
-        this.palette = [0x00ffcc, 0xff3e00, 0x8800ff];
-    }
+const PARTICLE_COUNT = 5000;
 
-    setParams(params, palette) {
-        this.params = params;
-        this.palette = palette;
-    }
+/** Additive particle cloud whose colors shift between two palette colors with the spectrum. */
+export default class PlasmaVisualizer extends BaseVisualizer {
+    static descriptor = { camera: { preset: 'front-3d', position: [0, 0, 15] } };
 
-    init(scene, camera, renderer) {
-        const geo = new THREE.BufferGeometry();
-        const positions = new Float32Array(this.particleCount * 3);
-        const colors = new Float32Array(this.particleCount * 3);
+    init() {
+        const positions = new Float32Array(PARTICLE_COUNT * 3);
+        for (let i = 0; i < positions.length; i++) positions[i] = (Math.random() - 0.5) * 20;
 
-        for (let i = 0; i < this.particleCount; i++) {
-            positions[i * 3] = (Math.random() - 0.5) * 20;
-            positions[i * 3 + 1] = (Math.random() - 0.5) * 20;
-            positions[i * 3 + 2] = (Math.random() - 0.5) * 20;
-        }
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(PARTICLE_COUNT * 3), 3));
 
-        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-        geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-
-        const mat = new THREE.PointsMaterial({
+        this.points = this.add(new THREE.Points(geometry, new THREE.PointsMaterial({
             size: 0.1,
             vertexColors: true,
             transparent: true,
             opacity: 0.8,
-            blending: THREE.AdditiveBlending
-        });
+            blending: THREE.AdditiveBlending,
+        })));
+        this.points.frustumCulled = false;
 
-        this.points = new THREE.Points(geo, mat);
-        scene.add(this.points);
-        camera.position.z = 15;
+        this.from = new THREE.Color();
+        this.to = new THREE.Color();
     }
 
-    update(audio, time) {
-        if (!this.points) return;
-
-        const data = audio.getFrequencyData();
-        const volume = audio.getVolume();
-        const speedMult = this.params.speed * 0.001;
-        
-        const positions = this.points.geometry.attributes.position.array;
-        const colors = this.points.geometry.attributes.color.array;
-
-        const col1 = new THREE.Color(this.palette[0]);
-        const col2 = new THREE.Color(this.palette[1]);
-
-        for (let i = 0; i < this.particleCount; i++) {
-            const bin = i % 128;
-            const ratio = data ? data[bin] / 255 : 0;
-            
-            positions[i * 3 + 1] += Math.sin(time * speedMult + i) * 0.01;
-            
-            // Interpolate between palette colors
-            const mixedColor = col1.clone().lerp(col2, ratio);
-            colors[i * 3] = mixedColor.r;
-            colors[i * 3 + 1] = mixedColor.g;
-            colors[i * 3 + 2] = mixedColor.b;
-        }
-
-        this.points.geometry.attributes.position.needsUpdate = true;
-        this.points.geometry.attributes.color.needsUpdate = true;
-        this.points.rotation.y += speedMult;
+    onParamsChanged() {
+        this.from.setHex(this.color(0));
+        this.to.setHex(this.color(1));
     }
 
-    dispose(scene) {
-        if (this.points) {
-            scene.remove(this.points);
-            this.points.geometry.dispose();
-            this.points.material.dispose();
-            this.points = null;
+    update({ audio, dt, scaledTime }) {
+        const data = audio.frequency;
+        const { position, color } = this.points.geometry.attributes;
+        const pos = position.array;
+        const col = color.array;
+        const { r: r0, g: g0, b: b0 } = this.from;
+        const dr = this.to.r - r0;
+        const dg = this.to.g - g0;
+        const db = this.to.b - b0;
+        const phase = scaledTime * 0.001;
+        const drift = 0.01 * dt;
+
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+            const j = i * 3;
+            const ratio = data[i % 128] / 255;
+            pos[j + 1] += Math.sin(phase + i) * drift;
+            col[j] = r0 + dr * ratio;
+            col[j + 1] = g0 + dg * ratio;
+            col[j + 2] = b0 + db * ratio;
         }
+        position.needsUpdate = true;
+        color.needsUpdate = true;
+        this.points.rotation.y += this.params.speed * 0.001 * dt;
     }
 }

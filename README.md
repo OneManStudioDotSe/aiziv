@@ -5,9 +5,9 @@
 ## 🚀 Features
 
 ### 1. Advanced 3D Engine
-- **13 Unique Visualizers**: Organized into categories like 3D Geometry, Particles, and Experimental.
+- **16 Unique Visualizers**: Organized into categories like 3D Geometry, Particles, and Experimental.
 - **Preziotte Collection**: Exact 2D recreations of the iconic "Party Mode" visualizers using Orthographic projection.
-- **Dynamic Camera**: Full Orbit controls (Zoom, Pan, Rotate) plus manual mechanical scene controls with smooth ease-out transitions.
+- **Dynamic Camera**: Full Orbit controls (Zoom, Pan, Rotate) plus manual mechanical scene controls with smooth ease-out transitions, in both 3D and 2D. Reset returns to each visualizer's own framing.
 
 ### 2. Immersive UX
 - **Zen Mode**: UI panels automatically minimize into compact square icons after 5 seconds of inactivity.
@@ -16,18 +16,22 @@
 
 ### 3. Smart Audio Handling
 - **Microphone Input**: Live analysis with low-latency visualization.
-- **Local File Support**: Drag and drop or upload local audio files.
+- **Local File Support**: Upload local audio files.
 - **Dynamic States**: UI intelligently enables/disables controls (Play/Pause, Volume, Progress) based on the input type.
 
 ---
 
 ## 🛠 Project Structure
 
-- `js/app.js`: Main orchestration and UI management.
-- `js/audio-engine.js`: Web Audio API high-performance wrapper.
-- `js/visualizers/`: Modular, class-based visualizer definitions.
+- `js/app.js`: Composition root and render loop.
+- `js/config.js`: Palettes, backgrounds, defaults and timings.
+- `js/core/`: Engine pieces: `AudioEngine`, `Stage`, `CameraManager`, `VisualizerHost`, `BaseVisualizer`.
+- `js/ui/`: One module per UI panel.
+- `js/visualizers/`: One class per visualizer, plus `registry.js` listing them all.
 - `css/style.css`: The "Vizia Machine" design system.
-- `CONTROLS.md`: Technical documentation for visualizer parameters.
+- `dev/smoke.html`: Test page that runs every visualizer and the audio engine.
+- `_docs/ADDING_VISUALIZERS.md`: How to add a visualizer (one file + one registry line).
+- `_docs/CONTROLS.md`: Technical documentation for visualizer parameters.
 
 ---
 
@@ -42,6 +46,8 @@ python3 -m http.server 8000
 # Using Node.js
 npx serve .
 ```
+
+Then open `http://localhost:8000`. To check that every visualizer mounts, animates and cleans up correctly, open `http://localhost:8000/dev/smoke.html`.
 
 ---
 

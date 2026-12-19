@@ -1,84 +1,51 @@
 import * as THREE from 'three';
+import { BaseVisualizer } from '../core/BaseVisualizer.js';
+import { damp } from '../core/math.js';
 
-export default class PrezHexGridVisualizer {
-    constructor() {
-        this.group = null;
+const RADIUS = 2.4;
+const ROWS = 4;
+const COLS = 12;
+
+/** Honeycomb of hexagons that grow and brighten with their frequency bin. */
+export default class PrezHexGridVisualizer extends BaseVisualizer {
+    static descriptor = { camera: { preset: 'front-2d' } };
+
+    init() {
+        const geometry = new THREE.CircleGeometry(RADIUS, 6);
+        geometry.rotateZ(Math.PI / 2);
+        const spacingX = RADIUS * 1.5;
+        const spacingY = RADIUS * Math.sqrt(3);
+
         this.hexagons = [];
-        this.params = { speed: 3 };
-        this.palette = [0xffcc00];
-    }
-
-    setParams(params, palette) {
-        this.params = params;
-        this.palette = palette;
-        this.hexagons.forEach(h => {
-            h.material.color.setHex(this.palette[0]);
-        });
-    }
-
-    init(scene, camera, renderer) {
-        this.group = new THREE.Group();
-        scene.add(this.group);
-
-        // 300% larger than original (0.8 → 2.4)
-        const radius = 2.4;
-        const hexGeo = new THREE.CircleGeometry(radius, 6);
-        hexGeo.rotateZ(Math.PI / 2);
-
-        // 4 rows × 12 cols covers ~80% of screen height with orthoScale=10
-        const rows = 4;
-        const cols = 12;
-        const spacingX = radius * 1.5;
-        const spacingY = radius * Math.sqrt(3);
-
-        for (let r = 0; r < rows; r++) {
-            for (let c = 0; c < cols; c++) {
-                const mat = new THREE.MeshBasicMaterial({
-                    color: this.palette[0],
+        for (let r = 0; r < ROWS; r++) {
+            for (let c = 0; c < COLS; c++) {
+                const hex = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
                     transparent: true,
                     opacity: 0.4,
-                    side: THREE.DoubleSide
-                });
-
-                const hex = new THREE.Mesh(hexGeo, mat);
-
-                const x = (c * spacingX) - (cols * spacingX) / 2 + spacingX / 2;
-                const y = (r * spacingY) - (rows * spacingY) / 2 + (c % 2 === 0 ? 0 : spacingY / 2);
-
-                hex.position.set(x, y, -r * 0.01);
-                this.hexagons.push(hex);
-                this.group.add(hex);
+                    side: THREE.DoubleSide,
+                }));
+                hex.position.set(
+                    c * spacingX - (COLS * spacingX) / 2 + spacingX / 2,
+                    r * spacingY - (ROWS * spacingY) / 2 + (c % 2 === 0 ? 0 : spacingY / 2),
+                    -r * 0.01,
+                );
+                this.hexagons.push(this.add(hex));
             }
         }
-
-        camera.position.set(0, 0, 15);
-        camera.lookAt(0, 0, 0);
     }
 
-    update(audio, time) {
-        if (!this.group) return;
+    onParamsChanged() {
+        this.hexagons.forEach((hex) => hex.material.color.setHex(this.color(0)));
+    }
 
-        const data = audio.getFrequencyData();
-        if (!data) return;
+    update({ audio, dt }) {
+        const data = audio.frequency;
+        const k = damp(0.1, dt);
 
         this.hexagons.forEach((hex, i) => {
-            const bin = i % data.length;
-            const ratio = data[bin] / 255;
-
-            const s = 0.1 + ratio * 1.5;
-            hex.scale.setScalar(THREE.MathUtils.lerp(hex.scale.x, s, 0.1));
-            hex.material.opacity = 0.2 + (ratio * 0.6);
+            const ratio = data[i % data.length] / 255;
+            hex.scale.setScalar(THREE.MathUtils.lerp(hex.scale.x, 0.1 + ratio * 1.5, k));
+            hex.material.opacity = 0.2 + ratio * 0.6;
         });
-    }
-
-    dispose(scene) {
-        if (this.group) {
-            scene.remove(this.group);
-            this.hexagons.forEach(h => {
-                h.geometry.dispose();
-                h.material.dispose();
-            });
-            this.group = null;
-        }
     }
 }

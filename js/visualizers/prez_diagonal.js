@@ -1,90 +1,41 @@
 import * as THREE from 'three';
+import { BaseVisualizer } from '../core/BaseVisualizer.js';
+import { damp } from '../core/math.js';
 
-export default class PrezDiagonalVisualizer {
-    constructor() {
-        this.group = null;
-        this.bands = [];
-        this.count = 40;
-        this.params = { speed: 3 };
-        this.palette = [0xff3e00, 0x00ffcc, 0xffffff];
-    }
+const BANDS = 40;
 
-    setParams(params, palette) {
-        this.params = params;
-        this.palette = palette;
-        this.bands.forEach((b, i) => {
-            const col = new THREE.Color(this.palette[i % this.palette.length]);
-            b.material.color.copy(col);
-        });
-    }
+/** Translucent 45° bands that widen with the spectrum and drift diagonally. */
+export default class PrezDiagonalVisualizer extends BaseVisualizer {
+    static descriptor = { camera: { preset: 'front-2d' } };
 
-    init(scene, camera, renderer) {
-        this.group = new THREE.Group();
-        scene.add(this.group);
-
-        // Long planes to cover the screen at a 45deg angle
-        const aspect = window.innerWidth / window.innerHeight;
-        const size = 40; 
-        const geo = new THREE.PlaneGeometry(size * 2, 1.0);
-
-        for (let i = 0; i < this.count; i++) {
-            const mat = new THREE.MeshBasicMaterial({
-                color: this.palette[i % this.palette.length],
+    init() {
+        const geometry = new THREE.PlaneGeometry(80, 1);
+        this.bands = Array.from({ length: BANDS }, (_, i) => {
+            const band = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
                 transparent: true,
                 opacity: 0.25,
                 side: THREE.DoubleSide,
-                depthWrite: false
-            });
-
-            const band = new THREE.Mesh(geo, mat);
-            
-            // Rotate to diagonal
+                depthWrite: false,
+            }));
             band.rotation.z = Math.PI / 4;
-            
-            // Distribute across the screen
-            band.position.x = (i - this.count / 2) * 1.2;
-            band.position.y = (i - this.count / 2) * -0.5;
-            band.position.z = -i * 0.01;
-
-            this.bands.push(band);
-            this.group.add(band);
-        }
-
-        camera.position.set(0, 0, 10);
-        camera.lookAt(0, 0, 0);
-    }
-
-    update(audio, time) {
-        if (!this.group) return;
-
-        const data = audio.getFrequencyData();
-        if (!data) return;
-
-        const maxVal = Math.max(...data);
-        const speedMult = this.params.speed * 0.001;
-
-        this.bands.forEach((band, i) => {
-            const binIndex = Math.floor(i * (data.length / this.count) * 0.5);
-            const val = data[binIndex] / 255;
-            
-            // Expand width based on audio — wilder amplitude
-            const targetScaleY = 1 + val * 30;
-            band.scale.y = THREE.MathUtils.lerp(band.scale.y, targetScaleY, 0.15);
-
-            // Aggressive diagonal slide movement
-            band.position.x += Math.sin(time * speedMult + i * 0.7) * 0.05;
-            band.position.y += Math.cos(time * speedMult * 0.5 + i * 0.3) * 0.02;
+            band.position.set((i - BANDS / 2) * 1.2, (i - BANDS / 2) * -0.5, -i * 0.01);
+            return this.add(band);
         });
     }
 
-    dispose(scene) {
-        if (this.group) {
-            scene.remove(this.group);
-            this.bands.forEach(b => {
-                b.geometry.dispose();
-                b.material.dispose();
-            });
-            this.group = null;
-        }
+    onParamsChanged() {
+        this.bands.forEach((band, i) => band.material.color.setHex(this.color(i)));
+    }
+
+    update({ audio, dt, scaledTime }) {
+        const data = audio.frequency;
+        const k = damp(0.15, dt);
+
+        this.bands.forEach((band, i) => {
+            const value = data[Math.floor(i * (data.length / BANDS) * 0.5)] / 255;
+            band.scale.y = THREE.MathUtils.lerp(band.scale.y, 1 + value * 30, k);
+            band.position.x += Math.sin(scaledTime * 0.001 + i * 0.7) * 0.05 * dt;
+            band.position.y += Math.cos(scaledTime * 0.0005 + i * 0.3) * 0.02 * dt;
+        });
     }
 }

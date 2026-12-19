@@ -18,9 +18,10 @@ This document serves as the foundational guide for any AI or developer working o
 ## 3. UI/UX Mandate: The "Zen" Machine
 - **Non-Intrusive**: The visualization is the hero. The UI must always support **Zen Mode** (automatic minimization on inactivity).
 - **Responsive Animations**: Use mechanical, cubic-bezier transitions for panel movements. Avoid "bouncy" or "cutesy" spring animations.
-- **Consistency**: All new visualizers MUST implement the `setParams(params, palette)` pattern defined in `CONTROLS.md`.
+- **Consistency**: All new visualizers MUST react to palette and speed through the `setParams(params, palette)` → `onParamsChanged()` pattern defined in `_docs/CONTROLS.md`.
 
 ## 4. Architectural Patterns
-- **Modular Visualizers**: Each visualizer is a class in `js/visualizers/` with `init`, `update`, and `dispose` methods.
-- **Centralized Audio**: All FFT and Waveform data must flow through the `AudioEngine` class to ensure minimal latency and single-source-of-truth.
-- **Dual Camera Support**: Support both `PerspectiveCamera` (for 3D Geometry) and `OrthographicCamera` (for 2D Recreations like the Preziotte set).
+- **Modular Visualizers**: Each visualizer is a class in `js/visualizers/` that extends `BaseVisualizer` (`init`, `update`, `onParamsChanged`, optional `onResize`/`onDispose`; disposal is automatic) and is listed once in `js/visualizers/registry.js`. See `_docs/ADDING_VISUALIZERS.md`.
+- **Centralized Audio**: All FFT and Waveform data must flow through the `AudioEngine` class, sampled once per frame into a shared `AudioFrame`, to ensure minimal latency and single-source-of-truth.
+- **Dual Camera Support**: Support both `PerspectiveCamera` (for 3D Geometry) and `OrthographicCamera` (for 2D Recreations like the Preziotte set). Each visualizer declares its camera in `static descriptor`.
+- **Frame-rate Independence**: Scale per-frame motion by `dt` and drive phases from `scaledTime`, so visuals look the same at 60, 120 or 144 Hz.

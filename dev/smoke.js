@@ -1,0 +1,248 @@
+import * as THREE from 'three';
+import { AUDIO, PALETTES, SPEED_STEPS } from '../js/config.js';
+import { AudioEngine, AudioFrame } from '../js/core/AudioEngine.js';
+import { CameraManager } from '../js/core/CameraManager.js';
+import { VisualizerHost } from '../js/core/VisualizerHost.js';
+import { VISUALIZERS } from '../js/visualizers/registry.js';
+
+const FRAMES = 120;
+const canvas = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
+renderer.setSize(320, 180, false);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf0f0f0);
+scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+const cameraManager = new CameraManager(canvas);
+
+// --- Helpers -------------------------------------------------------------
+
+const logged = [];
+for (const level of ['error', 'warn']) {
+    const original = console[level].bind(console);
+    console[level] = (...args) => {
+        logged.push(`${level}: ${args.map((a) => (a instanceof Error ? a.message : String(a))).join(' ')}`);
+        original(...args);
+    };
+}
+
+function addRow(tableId, name, ok, details) {
+    const row = document.createElement('tr');
+    for (const [text, cls] of [[name], [ok ? 'PASS' : 'FAIL', ok ? 'pass' : 'fail'], [details]]) {
+        const cell = document.createElement('td');
+        cell.textContent = text;
+        if (cls) cell.className = cls;
+        row.append(cell);
+    }
+    document.querySelector(`#${tableId} tbody`).append(row);
+}
+
+const nextPaint = () => new Promise((r) => requestAnimationFrame(() => r()));
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const binHz = 48000 / AUDIO.fftSize;
+const bandRanges = Object.entries(AUDIO.bands).map(([name, [lo, hi]]) => [name, [Math.floor(lo / binHz), Math.ceil(hi / binHz)]]);
+
+/** Silence, then a moving spectral peak with a sine waveform, then everything at full scale. */
+function syntheticAudio(frame, i) {
+    const n = frame.frequency.length;
+    if (i < 30) {
+        frame._reset();
+        return frame;
+    }
+    if (i < 90) {
+        const center = ((i - 30) / 60) * n * 0.5;
+        for (let b = 0; b < n; b++) {
+            frame.frequency[b] = 255 * Math.exp(-((b - center) ** 2) / (2 * 40 ** 2));
+            frame.waveform[b] = 128 + 100 * Math.sin((b / n) * Math.PI * 8 + i);
+        }
+    } else {
+        frame.frequency.fill(255);
+        for (let b = 0; b < n; b++) frame.waveform[b] = b % 2 ? 255 : 0;
+    }
+    frame._analyze(bandRanges);
+    frame.active = true;
+    return frame;
+}
+
+function findNonFinite(root) {
+    let bad = null;
+    root.traverse((obj) => {
+        if (bad) return;
+        const values = [...obj.position.toArray(), ...obj.scale.toArray(), ...obj.rotation.toArray().slice(0, 3)];
+        if (values.some((v) => !Number.isFinite(v))) bad = obj.type;
+    });
+    return bad;
+}
+
+const memory = () => ({
+    geometries: renderer.info.memory.geometries,
+    textures: renderer.info.memory.textures,
+    children: scene.children.length,
+});
+
+// --- Visualizer lifecycle checks --------------------------------------------
+
+async function testVisualizer(entry) {
+    const problems = [];
+    logged.length = 0;
+    const before = memory();
+    const audio = new AudioFrame(AUDIO.fftSize / 2);
+    let viz = null;
+
+    try {
+        const Visualizer = (await entry.load()).default;
+        if (typeof Visualizer !== 'function') throw new Error('module has no default export class');
+
+        cameraManager.apply(Visualizer.descriptor?.camera);
+        viz = new Visualizer();
+        let params = { speed: 3, palette: 0, background: 0 };
+        viz.setParams(params, PALETTES[0].colors);
+        viz.mount(scene, { camera: cameraManager.activeCamera, renderer, viewport: cameraManager.getViewport() });
+
+        const frame = { audio, time: 0, delta: 0, dt: 1, scaledTime: 0 };
+        for (let i = 0; i < FRAMES; i++) {
+            if (i >= 40 && i < 40 + SPEED_STEPS * PALETTES.length) {
+                const k = i - 40;
+                params = { ...params, speed: (k % SPEED_STEPS) + 1, palette: k % PALETTES.length };
+                viz.setParams(params, PALETTES[params.palette].colors);
+            }
+            if (i === 80) viz.resize(cameraManager.getViewport());
+
+            frame.delta = i % 25 === 24 ? 50 : 1000 / 60; // include some long frames
+            frame.dt = frame.delta / (1000 / 60);
+            frame.time += frame.delta;
+            frame.scaledTime += frame.delta * params.speed;
+            frame.audio = syntheticAudio(audio, i);
+            viz.update(frame);
+            cameraManager.update();
+            renderer.render(scene, cameraManager.activeCamera);
+            if (i % 30 === 0) await nextPaint();
+        }
+
+        const bad = findNonFinite(viz.root);
+        if (bad) problems.push(`non-finite transform on a ${bad}`);
+    } catch (err) {
+        problems.push(`threw: ${err.message}`);
+        console.error(err);
+    }
+
+    try {
+        viz?.dispose(scene);
+        renderer.render(scene, cameraManager.activeCamera);
+    } catch (err) {
+        problems.push(`dispose threw: ${err.message}`);
+    }
+
+    const after = memory();
+    for (const key of Object.keys(before)) {
+        if (after[key] !== before[key]) problems.push(`${key} ${before[key]} → ${after[key]}`);
+    }
+    problems.push(...logged.filter((l) => !l.includes('Lucide')));
+    return problems;
+}
+
+// --- Host checks --------------------------------------------------------------
+
+async function testHost() {
+    const problems = [];
+    logged.length = 0;
+    const before = scene.children.length;
+    const host = new VisualizerHost({ scene, renderer, cameraManager });
+    host.setParams({ speed: 3, palette: 0, background: 0 }, PALETTES[0].colors);
+
+    // Fire three loads without waiting: only the last may end up mounted.
+    const ids = VISUALIZERS.slice(0, 3).map((v) => v.id);
+    await Promise.all(ids.map((id) => host.load(id)));
+    if (host.activeId !== ids[2]) problems.push(`race: active is "${host.activeId}", expected "${ids[2]}"`);
+    if (scene.children.length !== before + 1) problems.push(`race: ${scene.children.length - before} visualizer roots in scene, expected 1`);
+
+    logged.length = 0;
+    const ok = await host.load('does-not-exist');
+    if (ok || host.activeId !== ids[2]) problems.push('unknown id replaced the active visualizer');
+    if (!logged.some((l) => l.includes('does-not-exist'))) problems.push('unknown id was not reported');
+
+    host.active?.dispose(scene);
+    return problems;
+}
+
+// --- Run --------------------------------------------------------------------
+
+async function run() {
+    let failures = 0;
+    for (const entry of VISUALIZERS) {
+        const problems = await testVisualizer(entry);
+        if (problems.length) failures++;
+        addRow('results', `${entry.id} (${entry.name})`, problems.length === 0, problems.join('; ') || `${FRAMES} frames, clean dispose`);
+    }
+
+    const hostProblems = await testHost();
+    if (hostProblems.length) failures++;
+    addRow('results', 'VisualizerHost (race + unknown id)', hostProblems.length === 0, hostProblems.join('; ') || 'only the last load mounted');
+
+    const summary = document.getElementById('summary');
+    const total = VISUALIZERS.length + 1;
+    summary.textContent = failures ? `${failures} of ${total} FAILED` : `ALL ${total} PASSED`;
+    summary.className = failures ? 'fail' : 'pass';
+    summary.dataset.status = failures ? 'fail' : 'pass';
+}
+
+run();
+
+// --- Audio engine checks (needs a click) -------------------------------------
+
+function toneFile(frequency, seconds = 2, sampleRate = 44100) {
+    const samples = Math.floor(seconds * sampleRate);
+    const buffer = new ArrayBuffer(44 + samples * 2);
+    const v = new DataView(buffer);
+    const text = (offset, s) => [...s].forEach((ch, i) => v.setUint8(offset + i, ch.charCodeAt(0)));
+    text(0, 'RIFF'); v.setUint32(4, 36 + samples * 2, true); text(8, 'WAVE');
+    text(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    text(36, 'data'); v.setUint32(40, samples * 2, true);
+    for (let i = 0; i < samples; i++) {
+        v.setInt16(44 + i * 2, Math.sin((2 * Math.PI * frequency * i) / sampleRate) * 0.8 * 32767, true);
+    }
+    return new File([buffer], `tone-${frequency}.wav`, { type: 'audio/wav' });
+}
+
+function dominantHz(engine) {
+    const f = engine.sample().frequency;
+    let best = 0;
+    for (let i = 1; i < f.length; i++) if (f[i] > f[best]) best = i;
+    return { hz: (best * engine.ctx.sampleRate) / AUDIO.fftSize, peak: f[best] };
+}
+
+document.getElementById('run-audio').addEventListener('click', async (event) => {
+    event.target.disabled = true;
+    const summary = document.getElementById('audio-summary');
+    const engine = new AudioEngine({ volume: 0 });
+    let failures = 0;
+    const check = (name, ok, details) => {
+        if (!ok) failures++;
+        addRow('audio-results', name, ok, details);
+    };
+    const errors = [];
+    engine.addEventListener('error', (e) => errors.push(e.detail.message));
+
+    try {
+        for (const hz of [440, 880]) {
+            await engine.useFile(toneFile(hz));
+            await wait(400);
+            const { hz: measured, peak } = dominantHz(engine);
+            check(`file ${hz} Hz reaches analyser`, peak > 100 && Math.abs(measured - hz) < 50,
+                `peak ${peak}, dominant ≈ ${Math.round(measured)} Hz, playing: ${engine.isPlaying}`);
+        }
+        check('no engine errors', errors.length === 0, errors.join('; ') || 'none');
+        check('volume 0 does not mute the analyser', engine.volume === 0, `gain ${engine.volume}`);
+        engine.pause();
+        await wait(100);
+        check('pause stops playback', !engine.isPlaying, `isPlaying: ${engine.isPlaying}`);
+        check('latency is reported', Number.isFinite(engine.latencyMs), `${Math.round(engine.latencyMs)} ms`);
+    } catch (err) {
+        check('audio checks ran', false, `threw: ${err.message}`);
+    }
+
+    summary.textContent = failures ? `${failures} AUDIO CHECK(S) FAILED` : 'ALL AUDIO CHECKS PASSED';
+    summary.className = failures ? 'fail' : 'pass';
+    summary.dataset.status = failures ? 'fail' : 'pass';
+});

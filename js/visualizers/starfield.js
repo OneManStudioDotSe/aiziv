@@ -1,75 +1,57 @@
 import * as THREE from 'three';
+import { BaseVisualizer } from '../core/BaseVisualizer.js';
 
-export default class StarfieldVisualizer {
-    constructor() {
-        this.group = null;
-        this.starCount = 1000;
-        this.stars = [];
-        this.speeds = [];
-        this.params = { speed: 3 };
-        this.palette = [0xffffff];
-    }
+const STAR_COUNT = 1000;
+const SPREAD = 50;
+const NEAR_Z = 10;
+const FAR_Z = -90;
 
-    setParams(params, palette) {
-        this.params = params;
-        this.palette = palette;
-        if (this.stars.length > 0) {
-            this.stars.forEach(star => {
-                star.material.color.setHex(this.palette[0]);
-            });
+/** Stars rushing toward the camera; volume boosts the speed. One instanced draw call. */
+export default class StarfieldVisualizer extends BaseVisualizer {
+    static descriptor = { camera: { preset: 'front-3d', position: [0, 0, 5] } };
+
+    init() {
+        this.stars = this.add(new THREE.InstancedMesh(
+            new THREE.SphereGeometry(0.05, 8, 8),
+            new THREE.MeshBasicMaterial(),
+            STAR_COUNT,
+        ));
+        this.stars.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        this.stars.frustumCulled = false;
+
+        this.positions = new Float32Array(STAR_COUNT * 3);
+        this.speeds = new Float32Array(STAR_COUNT);
+        for (let i = 0; i < STAR_COUNT; i++) {
+            this.positions[i * 3] = (Math.random() - 0.5) * SPREAD;
+            this.positions[i * 3 + 1] = (Math.random() - 0.5) * SPREAD;
+            this.positions[i * 3 + 2] = (Math.random() - 0.5) * 100;
+            this.speeds[i] = Math.random() * 0.2 + 0.1;
         }
+        this.matrix = new THREE.Matrix4();
     }
 
-    init(scene, camera, renderer) {
-        this.group = new THREE.Group();
-        scene.add(this.group);
-
-        const geometry = new THREE.SphereGeometry(0.05, 8, 8);
-        
-        for (let i = 0; i < this.starCount; i++) {
-            const material = new THREE.MeshBasicMaterial({ color: this.palette[0] });
-            const star = new THREE.Mesh(geometry, material);
-            star.position.x = (Math.random() - 0.5) * 50;
-            star.position.y = (Math.random() - 0.5) * 50;
-            star.position.z = (Math.random() - 0.5) * 100;
-            this.stars.push(star);
-            this.speeds.push(Math.random() * 0.2 + 0.1);
-            this.group.add(star);
-        }
-        camera.position.set(0, 0, 0);
+    onParamsChanged() {
+        this.stars.material.color.setHex(this.color(0));
     }
 
-    update(audio, time) {
-        if (!this.group) return;
+    update({ audio, dt }) {
+        const data = audio.frequency;
+        const velocity = this.params.speed * 0.5 * (1 + audio.volume * 10) * dt;
+        const p = this.positions;
+        const m = this.matrix;
 
-        const volume = audio.getVolume();
-        const data = audio.getFrequencyData();
-        const speedMult = (this.params.speed * 0.5) * (1 + (volume * 10));
-
-        this.stars.forEach((star, i) => {
-            star.position.z += this.speeds[i] * speedMult;
-            if (star.position.z > 10) {
-                star.position.z = -90;
-                star.position.x = (Math.random() - 0.5) * 50;
-                star.position.y = (Math.random() - 0.5) * 50;
+        for (let i = 0; i < STAR_COUNT; i++) {
+            const j = i * 3;
+            p[j + 2] += this.speeds[i] * velocity;
+            if (p[j + 2] > NEAR_Z) {
+                p[j] = (Math.random() - 0.5) * SPREAD;
+                p[j + 1] = (Math.random() - 0.5) * SPREAD;
+                p[j + 2] = FAR_Z;
             }
-            if (data) {
-                const bin = i % 32;
-                const ratio = data[bin] / 255;
-                star.scale.setScalar(0.5 + ratio * 2);
-            }
-        });
-    }
-
-    dispose(scene) {
-        if (this.group) {
-            scene.remove(this.group);
-            this.stars.forEach(star => {
-                star.geometry.dispose();
-                star.material.dispose();
-            });
-            this.stars = [];
-            this.group = null;
+            const s = 0.5 + (data[i % 32] / 255) * 2;
+            m.makeScale(s, s, s).setPosition(p[j], p[j + 1], p[j + 2]);
+            this.stars.setMatrixAt(i, m);
         }
+        this.stars.instanceMatrix.needsUpdate = true;
     }
 }

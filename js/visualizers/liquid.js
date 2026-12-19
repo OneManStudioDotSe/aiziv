@@ -1,75 +1,50 @@
 import * as THREE from 'three';
+import { BaseVisualizer } from '../core/BaseVisualizer.js';
 
-export default class LiquidVisualizer {
-    constructor() {
-        this.mesh = null;
-        this.originalPositions = null;
-        this.params = { speed: 3 };
-        this.palette = [0x0066ff];
-    }
+/** Wireframe surface with radial waves; distance from center picks the frequency band. */
+export default class LiquidVisualizer extends BaseVisualizer {
+    static descriptor = { camera: { preset: 'front-3d' } };
 
-    setParams(params, palette) {
-        this.params = params;
-        this.palette = palette;
-        if (this.mesh) {
-            this.mesh.material.color.setHex(this.palette[0]);
-        }
-    }
-
-    init(scene, camera, renderer) {
-        const geo = new THREE.PlaneGeometry(20, 20, 64, 64);
-        const mat = new THREE.MeshPhongMaterial({
-            color: this.palette[0],
+    init() {
+        const geometry = new THREE.PlaneGeometry(20, 20, 64, 64);
+        this.mesh = this.add(new THREE.Mesh(geometry, new THREE.MeshPhongMaterial({
             wireframe: true,
             side: THREE.DoubleSide,
-            shininess: 100
-        });
-
-        this.mesh = new THREE.Mesh(geo, mat);
+            shininess: 100,
+        })));
         this.mesh.rotation.x = -Math.PI / 2.5;
-        scene.add(this.mesh);
+        this.mesh.frustumCulled = false;
 
-        this.originalPositions = geo.attributes.position.array.slice();
-        camera.position.set(0, 5, 12);
-        camera.lookAt(0, 0, 0);
+        // Distance and frequency bin per vertex never change, so compute them once.
+        const pos = geometry.attributes.position.array;
+        const count = geometry.attributes.position.count;
+        this.distances = new Float32Array(count);
+        this.bins = new Uint16Array(count);
+        for (let i = 0; i < count; i++) {
+            const d = Math.hypot(pos[i * 3], pos[i * 3 + 1]);
+            this.distances[i] = d;
+            this.bins[i] = Math.floor((d / 15) * 128) % 128;
+        }
+        this.baseHsl = { h: 0, s: 0, l: 0 };
     }
 
-    update(audio, time) {
-        if (!this.mesh) return;
-
-        const data = audio.getFrequencyData();
-        const volume = audio.getVolume();
-        const speedMult = this.params.speed * 0.002;
-        
-        const positions = this.mesh.geometry.attributes.position.array;
-        
-        for (let i = 0; i < positions.length / 3; i++) {
-            const x = this.originalPositions[i * 3];
-            const y = this.originalPositions[i * 3 + 1];
-            
-            const dist = Math.sqrt(x * x + y * y);
-            const wave = Math.sin(dist * 0.5 - time * speedMult) * 1.5;
-            
-            const bin = Math.floor((dist / 15) * 128) % 128;
-            const ratio = data ? data[bin] / 255 : 0;
-            
-            positions[i * 3 + 2] = wave * (1 + ratio * 3);
-        }
-
-        this.mesh.geometry.attributes.position.needsUpdate = true;
-        // Subtle color shift
-        const col = new THREE.Color(this.palette[0]);
-        const hsl = {};
-        col.getHSL(hsl);
-        this.mesh.material.color.setHSL(hsl.h + volume * 0.1, hsl.s, hsl.l);
+    onParamsChanged() {
+        new THREE.Color(this.color(0)).getHSL(this.baseHsl);
     }
 
-    dispose(scene) {
-        if (this.mesh) {
-            scene.remove(this.mesh);
-            this.mesh.geometry.dispose();
-            this.mesh.material.dispose();
-            this.mesh = null;
+    update({ audio, scaledTime }) {
+        const data = audio.frequency;
+        const attr = this.mesh.geometry.attributes.position;
+        const pos = attr.array;
+        const phase = scaledTime * 0.002;
+
+        for (let i = 0; i < this.distances.length; i++) {
+            const wave = Math.sin(this.distances[i] * 0.5 - phase) * 1.5;
+            pos[i * 3 + 2] = wave * (1 + (data[this.bins[i]] / 255) * 3);
         }
+        attr.needsUpdate = true;
+
+        const { h, s, l } = this.baseHsl;
+        this.mesh.material.color.setHSL(h + audio.volume * 0.1, s, l);
     }
 }
