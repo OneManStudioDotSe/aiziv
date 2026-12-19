@@ -18,7 +18,7 @@ This document serves as the foundational guide for any AI or developer working o
 ## 3. UI/UX Mandate: The "Zen" Machine
 - **Non-Intrusive**: The visualization is the hero. The UI must always support **Zen Mode** (automatic minimization on inactivity).
 - **Responsive Animations**: Use mechanical, cubic-bezier transitions for panel movements. Avoid "bouncy" or "cutesy" spring animations.
-- **Consistency**: All new visualizers MUST react to palette and speed through the `setParams(params, palette)` → `onParamsChanged()` pattern defined in `_docs/CONTROLS.md`.
+- **Consistency**: All new visualizers MUST react to palette, speed and background through the `setParams(params, palette, background)` → `onParamsChanged()` pattern defined in `_docs/CONTROLS.md`.
 
 ## 4. Architectural Patterns
 - **Modular Visualizers**: Each visualizer is a class in `js/visualizers/` that extends `BaseVisualizer` (`init`, `update`, `onParamsChanged`, optional `onResize`/`onDispose`; disposal is automatic) and is listed once in `js/visualizers/registry.js`. See `_docs/ADDING_VISUALIZERS.md`.

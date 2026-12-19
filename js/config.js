@@ -1,5 +1,5 @@
-// Global, shared settings. Visualizers receive `params` and the active palette's
-// `colors` array through setParams(); they never import this file directly.
+// App-wide settings. Visualizers receive `params`, the active palette's `colors`
+// and the background color through setParams(); they never import this file directly.
 
 export const PALETTES = [
     { name: 'Vizia Classic', colors: [0xff3e00, 0x00ffcc, 0xffffff] },
@@ -18,9 +18,20 @@ export const BACKGROUNDS = [
 
 export const SPEED_STEPS = 5;
 
+// Starting speed / palette / background for each visualizer family (the `group`
+// in visualizers/registry.js), by palette and background name. The user's changes
+// are then remembered per family. A family missing here starts from DEFAULTS.params.
+export const FAMILY_DEFAULTS = {
+    '3D GEOMETRY':  { speed: 3, palette: 'Vizia Classic', background: 'Dark' },  // neon wireframes glow on black
+    'CLASSIC':      { speed: 3, palette: 'Terminal',      background: 'Dark' },  // green-on-black CRT scope
+    'PARTICLES':    { speed: 4, palette: 'Cyberpunk',     background: 'Dark' },  // additive glow needs a dark sky
+    'EXPERIMENTAL': { speed: 3, palette: 'Vizia Classic', background: 'Light' }, // lit solids read best on light
+    'PREZIOTTE':    { speed: 3, palette: 'Cyberpunk',     background: 'Light' }, // bold flat shapes, poster style
+};
+
 export const DEFAULTS = {
     visualizer: 'sphere',
-    params: { speed: 3, palette: 0, background: 0 },
+    params: { speed: 3, palette: 0, background: 0 }, // fallback for families not in FAMILY_DEFAULTS
     volume: 0.5, // matches the 4-of-8 segment meter shown on load
 };
 

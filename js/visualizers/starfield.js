@@ -31,7 +31,8 @@ export default class StarfieldVisualizer extends BaseVisualizer {
     }
 
     onParamsChanged() {
-        this.stars.material.color.setHex(this.color(0));
+        // Stars are tiny, so use whichever palette color stands out most on this background.
+        this.stars.material.color.setHex(this.standoutColor());
     }
 
     update({ audio, dt }) {

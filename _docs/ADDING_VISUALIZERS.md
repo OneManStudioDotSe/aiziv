@@ -54,7 +54,7 @@ Add one line to `VISUALIZERS` in `js/visualizers/registry.js`:
 { id: 'my_thing', name: 'My Thing', group: 'EXPERIMENTAL', load: () => import('./my_thing.js') },
 ```
 
-`group` is a menu category. Use an existing one or a new name, which creates a new category. Categories show up in order of first appearance.
+`group` is a menu category (a *family*). Use an existing one or a new name, which creates a new category. Categories show up in order of first appearance. Speed, palette and background are remembered per family, so a new family also needs an entry in `FAMILY_DEFAULTS` in `js/config.js` with the settings that suit it; the smoke test fails without one.
 
 ## 3. Check it
 
@@ -62,7 +62,7 @@ Add one line to `VISUALIZERS` in `js/visualizers/registry.js`:
 python3 -m http.server 8080
 ```
 
-- Open `http://localhost:8080/dev/smoke.html`. Your visualizer must PASS. The page runs it through silence, a sweep, full scale, long frames, every speed and palette, a resize and a dispose, and then checks for errors, non-finite transforms and leaked GPU resources.
+- Open `http://localhost:8080/dev/smoke.html`. Your visualizer must PASS. The page runs it through silence, a sweep, full scale, long frames, every speed, palette and background, a resize and a dispose, and then checks for errors, non-finite transforms and leaked GPU resources.
 - Open `http://localhost:8080`, pick it from the menu and play some music.
 
 ---
@@ -121,8 +121,10 @@ Perspective cameras get OrbitControls unless you set `orbit: false`; orthographi
 
 - `this.add(...objects)` adds the objects under `this.root` and returns the first one.
 - `this.color(i)` returns the palette color as a hex number, wrapping around the palette.
-- `this.gradient(t, targetColor?)` returns a smooth `THREE.Color` through the whole palette at `t` (0–1).
-- `this.params.speed` is 1–5, and `this.palette` is an array of hex numbers.
+- `this.gradient(t, targetColor?)` returns a smooth `THREE.Color` through the whole palette at `t` (0–1), blending through hue.
+- `this.blendRange()` returns `[from, to]` hex colors for a two-color blend that stays vivid: two saturated palette colors, skipping black, white and grey (or dark-to-bright of a palette's only vivid color). Blend with `mixHue(from, to, t, target)` from `core/color.js`, as `voxels.js` does.
+- `this.standoutColor()` returns the palette color with the most contrast against the background. Use it for small or thin marks (`starfield.js`).
+- `this.params.speed` is 1–5, and `this.palette` is an array of hex numbers, already made legible: a color too close to the background is replaced with black (light backgrounds) or white (dark ones).
 - `this.background` is the scene background as a hex number, and `this.isDarkBackground` is true when it's dark enough for glow. Additive blending only brightens, so it vanishes on light backgrounds; switch to normal blending there, as `plasma.js` does.
 
 ### Rules
@@ -133,5 +135,5 @@ Perspective cameras get OrbitControls unless you set `orbit: false`; orthographi
 - Set `frustumCulled = false` on objects whose vertices you move every frame.
 - WebGL ignores `linewidth` on `THREE.Line`, so lines are always 1px. For thicker lines use `Line2` + `LineGeometry` + `LineMaterial` from `three/addons/lines/`, set `material.resolution` from the viewport in `init` and `onResize`, and write into the existing segment buffer instead of calling `setPositions()` every frame (it allocates new GPU buffers). See `oscilloscope.js`.
 - Lit materials (`MeshStandardMaterial`, `MeshPhongMaterial`) share `Stage`'s ambient + directional key light. Keep `metalness` low (≤ 0.2): there's no environment map, so metal surfaces turn dark. Unlit `MeshBasicMaterial` ignores lights entirely.
-- When blending between two palette colors, `color.lerpHSL()` keeps the in-between colors saturated, while `lerp()` turns complementary pairs grey in the middle.
+- When blending between palette colors, use `mixHue()` from `core/color.js`. `lerp()` turns complementary pairs grey in the middle, and `Color.lerpHSL()` takes the long way round the color wheel and turns blends into black or grey brown.
 - If `init()` throws, the previous visualizer keeps running. If `update()` throws, your visualizer is paused and the error is logged once.

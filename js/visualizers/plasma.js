@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { BaseVisualizer } from '../core/BaseVisualizer.js';
+import { mixHue } from '../core/color.js';
 
 const PARTICLE_COUNT = 5000;
 
 /**
- * Particle cloud whose colors shift between two palette colors with the spectrum.
+ * Particle cloud whose colors shift between two vivid palette colors with the spectrum.
  * Glows (additive blending) on dark backgrounds; on light ones additive blending
  * can only push pixels toward white, so it switches to normal blending.
  */
@@ -31,13 +32,9 @@ export default class PlasmaVisualizer extends BaseVisualizer {
     }
 
     onParamsChanged() {
-        const from = new THREE.Color(this.color(0));
-        const to = new THREE.Color(this.color(1));
+        const [from, to] = this.blendRange().map((hex) => new THREE.Color(hex));
         const c = new THREE.Color();
-        for (let v = 0; v < 256; v++) {
-            // Blend through hue so complementary palette colors don't meet in grey.
-            c.copy(from).lerpHSL(to, v / 255).toArray(this.colorTable, v * 3);
-        }
+        for (let v = 0; v < 256; v++) mixHue(from, to, v / 255, c).toArray(this.colorTable, v * 3);
 
         const material = this.points.material;
         if (this.isDarkBackground) {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { isDark, legiblePalette, luminance, mixHue, vividPair } from './color.js';
 
 /**
  * Base class for every visualizer. See _docs/ADDING_VISUALIZERS.md.
@@ -9,6 +10,9 @@ import * as THREE from 'three';
  *   update(frame)        every animation frame. frame = { audio, time, delta, dt, scaledTime }
  *   onParamsChanged()    speed, palette or background changed; also runs once right after init()
  *                        (read this.params, this.palette, this.background / this.isDarkBackground)
+ *
+ * this.palette is the chosen palette made legible on the current background: a color
+ * that would vanish into it is replaced with black (light backgrounds) or white (dark).
  *   onResize(viewport)   window resized
  *   onDispose()          free anything that isn't under this.root (textures, render targets, listeners)
  *
@@ -49,25 +53,42 @@ export class BaseVisualizer {
 
     /** True when the scene background is dark enough for glow (additive blending) to read well. */
     get isDarkBackground() {
-        const { r, g, b } = _tmpColor.setHex(this.background); // linear RGB
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.18;
+        return isDark(this.background);
     }
 
-    /** Writes a smooth gradient through the whole palette at t (0–1) into `target`. */
+    /**
+     * [from, to] hex colors for a two-color blend that stays vivid: two saturated palette
+     * colors, or dark-to-bright of the only one. Pair with mixHue() from core/color.js.
+     */
+    blendRange() {
+        return vividPair(this.palette);
+    }
+
+    /** The palette color with the most contrast against the background, for small or thin marks. */
+    standoutColor() {
+        const bg = luminance(this.background);
+        const contrast = (hex) => {
+            const l = luminance(hex);
+            return (Math.max(l, bg) + 0.05) / (Math.min(l, bg) + 0.05);
+        };
+        return this.palette.reduce((best, c) => (contrast(c) > contrast(best) ? c : best));
+    }
+
+    /** Writes a smooth gradient through the whole palette at t (0–1) into `target`, blending through hue. */
     gradient(t, target = new THREE.Color()) {
         const p = this.palette;
         const scaled = t * p.length;
         const from = Math.floor(scaled) % p.length;
         const to = (from + 1) % p.length;
-        return target.setHex(p[from]).lerp(_tmpColor.setHex(p[to]), scaled % 1);
+        return mixHue(_tmpFrom.setHex(p[from]), _tmpTo.setHex(p[to]), scaled % 1, target);
     }
 
     // --- Host API (called by VisualizerHost, don't override) ---------------
 
     setParams(params, palette, background = this.background) {
         this.params = params;
-        this.palette = palette;
         this.background = background;
+        this.palette = legiblePalette(palette, background);
         if (this.mounted) this.onParamsChanged();
     }
 
@@ -91,7 +112,8 @@ export class BaseVisualizer {
     }
 }
 
-const _tmpColor = new THREE.Color();
+const _tmpFrom = new THREE.Color();
+const _tmpTo = new THREE.Color();
 
 /** Disposes every geometry, material and material texture under `root`, each once. */
 export function disposeTree(root) {

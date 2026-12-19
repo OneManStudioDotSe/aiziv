@@ -7,14 +7,16 @@ A high-performance, browser-native audio visualizer with 16 real-time WebGL visu
 ```
 /index.html                    — Entry point, Three.js import map
 /js/app.js                     — Composition root: builds everything, wires callbacks, runs the render loop
-/js/config.js                  — Palettes, backgrounds, defaults, timings, audio settings
+/js/config.js                  — Palettes, backgrounds, per-family defaults, timings, audio settings
 /js/core/AudioEngine.js        — Web Audio graph, sources (file/mic), per-frame AudioFrame
 /js/core/Stage.js              — Renderer, scene, lights, background color
 /js/core/CameraManager.js      — Camera presets, apply/zoom/pan/reset, OrbitControls
 /js/core/VisualizerHost.js     — Race-safe loading, mounting, updating, disposing of visualizers
 /js/core/BaseVisualizer.js     — Base class every visualizer extends
+/js/core/SettingsStore.js      — Speed/palette/background per visualizer family, saved in localStorage
+/js/core/color.js              — Legible palettes, vivid blends (mixHue), luminance
 /js/core/math.js, tween.js     — damp/clamp/easing, cancellable tweens
-/js/ui/*.js                    — One module per panel: SourcePanel, VisualsPanel, SceneControls, StatsPanel, ZenMode
+/js/ui/*.js                    — One module per panel: SourcePanel, VisualsPanel, SceneControls, StatsPanel, ZenMode, Fullscreen
 /js/visualizers/registry.js    — The list of visualizers (id, name, group, lazy loader)
 /js/visualizers/*.js           — One class per visualizer
 /css/style.css                 — Neo-brutalist design system, Zen Mode, all panels
@@ -56,6 +58,8 @@ Adding a visualizer means one file plus one line in `registry.js`. Name and grou
 
 **Zen Mode**: 5s without pointer, touch, wheel or keyboard activity minimizes all four panels to 44px icon buttons. Any activity restores them.
 
+**Fullscreen**: the last scene-controls button, or the F key, toggles fullscreen on the whole page. The button hides where the browser can't go fullscreen (iPhone Safari).
+
 ## Mandates (from GEMINI.md — non-negotiable)
 
 1. **Neo-Brutalist aesthetics only**: solid 3px black borders, hard 3px offset shadows (no blur), stark white `#f0f0f0` / accent orange-red `#ff3e00` / cyan `#00ffcc`.
@@ -81,11 +85,12 @@ All visualizers respond to:
 - **PALETTE** (4 options): Vizia Classic, Cyberpunk, Terminal, Construction
 - **BACKGROUND** (5 options): animated 600ms eased color transition
 
-Values live in `js/config.js`.
+Settings belong to the visualizer's **family** (registry `group`). Each family starts from its own defaults (`FAMILY_DEFAULTS` in `js/config.js`), changes stick to that family, and `SettingsStore` saves them in localStorage. Switching to another family switches to its settings. Visualizers get a *legible* palette: a color that would vanish into the background is drawn black (light backgrounds) or white (dark ones).
+
+Values live in `js/config.js`. A new family needs a `FAMILY_DEFAULTS` entry (the smoke test checks).
 
 ## Known Constraints
 
 - No streaming sources (YouTube/SoundCloud); they'd need a backend proxy. Only mic and local files are supported.
 - Camera controls (OrbitControls) are not touch-optimized for mobile, and the visuals panel is 600px wide.
-- No fullscreen API integration yet
-- All parameters are global — no per-visualizer memory
+- Settings are remembered per family, not per individual visualizer.

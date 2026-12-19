@@ -1,10 +1,12 @@
-import { BACKGROUNDS, DEFAULTS, PALETTES, SPEED_STEPS, TIMINGS } from './config.js';
+import { BACKGROUNDS, DEFAULTS, FAMILY_DEFAULTS, PALETTES, SPEED_STEPS, TIMINGS } from './config.js';
 import { AudioEngine } from './core/AudioEngine.js';
 import { CameraManager } from './core/CameraManager.js';
+import { SettingsStore } from './core/SettingsStore.js';
 import { Stage } from './core/Stage.js';
 import { VisualizerHost } from './core/VisualizerHost.js';
-import { getGroups } from './visualizers/registry.js';
+import { getGroups, getVisualizer } from './visualizers/registry.js';
 import { byId, renderIcons } from './ui/dom.js';
+import { FullscreenToggle } from './ui/Fullscreen.js';
 import { SceneControls } from './ui/SceneControls.js';
 import { SourcePanel } from './ui/SourcePanel.js';
 import { StatsPanel } from './ui/StatsPanel.js';
@@ -16,7 +18,16 @@ const FRAME_60 = 1000 / 60;
 /** Composition root: builds the pieces, wires them together and runs the render loop. */
 class App {
     constructor() {
-        this.params = { ...DEFAULTS.params };
+        // Speed / palette / background belong to the active visualizer's family.
+        this.settings = new SettingsStore({
+            defaults: DEFAULTS.params,
+            familyDefaults: FAMILY_DEFAULTS,
+            palettes: PALETTES,
+            backgrounds: BACKGROUNDS,
+            speedSteps: SPEED_STEPS,
+        });
+        this.family = getVisualizer(DEFAULTS.visualizer)?.group;
+        this.params = this.settings.get(this.family);
 
         this.audio = new AudioEngine({ volume: DEFAULTS.volume });
         this.stage = new Stage(byId('main-canvas'), { background: BACKGROUNDS[this.params.background].color });
@@ -40,6 +51,7 @@ class App {
             onParamChange: (key, value) => this.setParam(key, value),
         });
         this.sceneControls = new SceneControls({ camera: this.camera });
+        this.fullscreen = new FullscreenToggle({ button: byId('btn-fullscreen') });
         this.stats = new StatsPanel({ audio: this.audio, interval: TIMINGS.statsInterval });
         this.zen = new ZenMode({ timeout: TIMINGS.zenTimeout });
 
@@ -64,12 +76,23 @@ class App {
     async selectVisualizer(id) {
         const loaded = await this.host.load(id);
         this.visualsPanel.setActive(this.host.activeId);
-        if (loaded) this.visualsPanel.showControls();
+        if (!loaded) return;
+        this.visualsPanel.showControls();
+        this.family = getVisualizer(id).group;
+        this.applyParams(this.settings.get(this.family));
     }
 
     setParam(key, value) {
-        this.params = { ...this.params, [key]: value };
-        if (key === 'background') this.stage.setBackground(this.background);
+        const next = { ...this.params, [key]: value };
+        this.settings.set(this.family, next);
+        this.applyParams(next);
+    }
+
+    applyParams(next) {
+        const prev = this.params;
+        if (next.speed === prev.speed && next.palette === prev.palette && next.background === prev.background) return;
+        this.params = next;
+        if (next.background !== prev.background) this.stage.setBackground(this.background);
         this.host.setParams(this.params, this.palette, this.background);
         this.visualsPanel.setParams(this.params);
     }

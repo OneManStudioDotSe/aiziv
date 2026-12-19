@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { BaseVisualizer } from '../core/BaseVisualizer.js';
+import { damp } from '../core/math.js';
+
+const MAX_SWELL = 0.45; // extra scale at full volume; keeps the torus inside the frame at any aspect
 
 /** Spinning wireframe torus that swells and glows with volume. */
 export default class TorusVisualizer extends BaseVisualizer {
@@ -22,7 +25,9 @@ export default class TorusVisualizer extends BaseVisualizer {
         this.mesh.rotation.x += step;
         this.mesh.rotation.y += step * 0.5;
 
-        this.mesh.scale.setScalar(1 + audio.volume * 1.2);
+        // Ease toward the target size so the swell follows the music without flicker.
+        const scale = THREE.MathUtils.lerp(this.mesh.scale.x, 1 + audio.volume * MAX_SWELL, damp(0.25, dt));
+        this.mesh.scale.setScalar(scale);
         this.mesh.material.emissiveIntensity = audio.volume * 4;
     }
 }

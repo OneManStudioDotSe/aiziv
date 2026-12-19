@@ -96,7 +96,7 @@ body.zen-active .zen-icon {
 .scene-controls-panel {
     bottom: 1rem; left: 50%;
     transform: translateX(-50%);
-    width: 240px;
+    width: 222px; /* fits its 8 buttons exactly: 198px content + padding + border */
     display: flex; 
     flex-direction: row !important; /* Back to Horizontal */
     gap: 0.25rem;
@@ -105,7 +105,7 @@ body.zen-active .zen-icon {
     box-shadow: 3px 3px 0px var(--border-color);
 }
 .scene-controls-panel .panel-content { 
-    width: 220px; 
+    width: 200px; 
     display: flex; 
     flex-direction: row; 
     align-items: center;

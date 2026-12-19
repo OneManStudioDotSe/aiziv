@@ -1,9 +1,11 @@
 import * as THREE from 'three';
-import { AUDIO, BACKGROUNDS, PALETTES, SPEED_STEPS } from '../js/config.js';
+import { AUDIO, BACKGROUNDS, DEFAULTS, FAMILY_DEFAULTS, PALETTES, SPEED_STEPS } from '../js/config.js';
 import { AudioEngine, AudioFrame } from '../js/core/AudioEngine.js';
 import { CameraManager } from '../js/core/CameraManager.js';
+import { legiblePalette, mixHue, vividPair } from '../js/core/color.js';
+import { SettingsStore } from '../js/core/SettingsStore.js';
 import { VisualizerHost } from '../js/core/VisualizerHost.js';
-import { VISUALIZERS } from '../js/visualizers/registry.js';
+import { getGroups, VISUALIZERS } from '../js/visualizers/registry.js';
 
 const FRAMES = 120;
 const canvas = document.getElementById('stage');
@@ -164,6 +166,77 @@ async function testHost() {
     return problems;
 }
 
+// --- Settings and color checks ----------------------------------------------
+
+function testSettings() {
+    const problems = [];
+    const check = (ok, message) => { if (!ok) problems.push(message); };
+    const index = (list, name) => list.findIndex((x) => x.name === name);
+
+    const data = new Map();
+    const storage = { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, String(v)) };
+    const make = () => new SettingsStore({
+        defaults: DEFAULTS.params, familyDefaults: FAMILY_DEFAULTS,
+        palettes: PALETTES, backgrounds: BACKGROUNDS, speedSteps: SPEED_STEPS, storage,
+    });
+
+    // Every family in the registry has defaults, and they name real palettes/backgrounds.
+    const families = getGroups().map((g) => g.name);
+    for (const family of families) {
+        const d = FAMILY_DEFAULTS[family];
+        if (!d) { problems.push(`no FAMILY_DEFAULTS entry for "${family}"`); continue; }
+        check(index(PALETTES, d.palette) >= 0, `${family}: unknown palette "${d.palette}"`);
+        check(index(BACKGROUNDS, d.background) >= 0, `${family}: unknown background "${d.background}"`);
+        const got = make().get(family);
+        check(got.palette === index(PALETTES, d.palette) && got.background === index(BACKGROUNDS, d.background) && got.speed === d.speed,
+            `${family}: defaults not applied`);
+    }
+
+    // A change sticks to its family only, and survives a reload.
+    const [a, b] = families;
+    const store = make();
+    const bBefore = JSON.stringify(store.get(b));
+    const changed = { ...store.get(a), speed: 1, palette: (store.get(a).palette + 1) % PALETTES.length };
+    store.set(a, changed);
+    check(store.get(a).palette === changed.palette && store.get(a).speed === 1, 'change not remembered');
+    check(JSON.stringify(store.get(b)) === bBefore, 'change leaked into another family');
+    check(make().get(a).palette === changed.palette, 'change not restored after reload');
+
+    // Corrupt or stale storage falls back to defaults instead of breaking.
+    data.set('vizia.settings.v1', '{not json');
+    check(JSON.stringify(make().get(a)) === JSON.stringify(new SettingsStore({
+        defaults: DEFAULTS.params, familyDefaults: FAMILY_DEFAULTS,
+        palettes: PALETTES, backgrounds: BACKGROUNDS, speedSteps: SPEED_STEPS, storage: null,
+    }).get(a)), 'corrupt storage not ignored');
+    data.set('vizia.settings.v1', JSON.stringify({ [a]: { speed: 99, palette: 'Gone', background: 'Dark' } }));
+    const stale = make().get(a);
+    check(stale.speed === FAMILY_DEFAULTS[a].speed && stale.palette === index(PALETTES, FAMILY_DEFAULTS[a].palette),
+        'stale values not dropped');
+    check(stale.background === index(BACKGROUNDS, 'Dark'), 'valid saved value not kept');
+
+    // Colors: nothing vanishes into the background, and blends stay vivid.
+    const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
+    const pal = (name) => PALETTES[index(PALETTES, name)].colors;
+    const bg = (name) => BACKGROUNDS[index(BACKGROUNDS, name)].color;
+    check(legiblePalette(pal('Construction'), bg('Safety Yellow'))[0] === 0x000000, 'yellow on Safety Yellow not swapped for black');
+    check(legiblePalette(pal('Construction'), bg('Dark'))[1] === 0xffffff, 'black on Dark not swapped for white');
+    check(legiblePalette(pal('Vizia Classic'), bg('Light'))[2] === 0x000000, 'white on Light not swapped for black');
+    const kept = legiblePalette(pal('Vizia Classic'), bg('Light'));
+    check(kept[0] === pal('Vizia Classic')[0] && kept[1] === pal('Vizia Classic')[1], 'legible colors were changed');
+
+    const [from, to] = vividPair(pal('Construction'));
+    check(from === 0xffcc00 && to === 0xff3300, `Construction blend should be yellow→red, got ${hex(from)}→${hex(to)}`);
+    const [dark, bright] = vividPair(pal('Terminal'));
+    check(bright === 0x00ff00 && new THREE.Color(dark).g < new THREE.Color(bright).g, 'Terminal blend should be dark→bright green');
+
+    const mid = mixHue(new THREE.Color(0xffcc00), new THREE.Color(0xff3300), 0.5, new THREE.Color());
+    check(mid.r > mid.g && mid.g > mid.b && mid.b < 0.05, `yellow→red midpoint should be orange, got #${mid.getHexString()}`);
+    const greyMid = mixHue(new THREE.Color(0x00ff00), new THREE.Color(0x333333), 0.5, new THREE.Color());
+    check(greyMid.g > greyMid.r * 2 && greyMid.g > greyMid.b * 2, `green→grey midpoint should stay green, got #${greyMid.getHexString()}`);
+
+    return problems;
+}
+
 // --- Run --------------------------------------------------------------------
 
 async function run() {
@@ -178,8 +251,12 @@ async function run() {
     if (hostProblems.length) failures++;
     addRow('results', 'VisualizerHost (race + unknown id)', hostProblems.length === 0, hostProblems.join('; ') || 'only the last load mounted');
 
+    const settingsProblems = testSettings();
+    if (settingsProblems.length) failures++;
+    addRow('results', 'Family settings + palette colors', settingsProblems.length === 0, settingsProblems.join('; ') || 'defaults, memory, storage fallback, legibility, vivid blends');
+
     const summary = document.getElementById('summary');
-    const total = VISUALIZERS.length + 1;
+    const total = VISUALIZERS.length + 2;
     summary.textContent = failures ? `${failures} of ${total} FAILED` : `ALL ${total} PASSED`;
     summary.className = failures ? 'fail' : 'pass';
     summary.dataset.status = failures ? 'fail' : 'pass';

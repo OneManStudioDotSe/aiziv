@@ -12,7 +12,8 @@
 ### 2. Immersive UX
 - **Zen Mode**: UI panels automatically minimize into compact square icons after 5 seconds of inactivity.
 - **Neo-brutalist Design**: Stark white/black themes, bold borders, and segmented mechanical controls.
-- **Unified Controls**: Shared parameters for Speed, Palette, and Background across all visualizations.
+- **Per-Family Settings**: Speed, Palette and Background start from defaults chosen for each family of visualizations and are remembered per family between visits.
+- **Fullscreen**: One click in the scene controls, or press **F**.
 
 ### 3. Smart Audio Handling
 - **Microphone Input**: Live analysis with low-latency visualization.
@@ -24,8 +25,8 @@
 ## 🛠 Project Structure
 
 - `js/app.js`: Composition root and render loop.
-- `js/config.js`: Palettes, backgrounds, defaults and timings.
-- `js/core/`: Engine pieces: `AudioEngine`, `Stage`, `CameraManager`, `VisualizerHost`, `BaseVisualizer`.
+- `js/config.js`: Palettes, backgrounds, per-family defaults and timings.
+- `js/core/`: Engine pieces: `AudioEngine`, `Stage`, `CameraManager`, `VisualizerHost`, `BaseVisualizer`, `SettingsStore`, color helpers.
 - `js/ui/`: One module per UI panel.
 - `js/visualizers/`: One class per visualizer, plus `registry.js` listing them all.
 - `css/style.css`: The "Vizia Machine" design system.

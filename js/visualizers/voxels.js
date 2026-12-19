@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BaseVisualizer } from '../core/BaseVisualizer.js';
+import { mixHue } from '../core/color.js';
 import { damp } from '../core/math.js';
 
 const GRID = 10;
@@ -33,8 +34,9 @@ export default class VoxelVisualizer extends BaseVisualizer {
     }
 
     onParamsChanged() {
-        this.low.setHex(this.color(0));
-        this.high.setHex(this.palette[1] ?? this.palette[0]);
+        const [from, to] = this.blendRange();
+        this.low.setHex(from);
+        this.high.setHex(to);
     }
 
     update({ audio, dt }) {
@@ -46,8 +48,7 @@ export default class VoxelVisualizer extends BaseVisualizer {
             cell.height = THREE.MathUtils.lerp(cell.height, 0.1 + ratio * 8, k);
             this.matrix.makeScale(1, cell.height, 1).setPosition(cell.x, cell.height / 2, cell.z);
             this.voxels.setMatrixAt(i, this.matrix);
-            // Blend through hue, not RGB: complementary palette colors would meet in grey.
-            this.voxels.setColorAt(i, this.tmpColor.copy(this.low).lerpHSL(this.high, ratio));
+            this.voxels.setColorAt(i, mixHue(this.low, this.high, ratio, this.tmpColor));
         });
         this.voxels.instanceMatrix.needsUpdate = true;
         this.voxels.instanceColor.needsUpdate = true;
