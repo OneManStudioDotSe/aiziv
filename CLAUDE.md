@@ -1,6 +1,6 @@
 # VIZIA — Audio Visualizer
 
-A high-performance, browser-native audio visualizer with 44 real-time WebGL visualizations driven by Web Audio API. Neo-brutalist UI design. Zero build tooling.
+A high-performance, browser-native audio visualizer with 45 real-time WebGL visualizations driven by Web Audio API. Neo-brutalist UI design. Zero build tooling.
 
 ## Project Structure
 
@@ -73,6 +73,7 @@ Adding a visualizer means one file plus one line in `registry.js`. Name and grou
 - Finger Paint: pointer drags on the canvas paint and push the image (`pointerToP(event)`).
 - Breeder: four genomes in a 2×2 grid inside one shader. Click two tiles to breed four children, click one twice for full screen. Saved in localStorage (`vizia.breeder`).
 - Time Stack: recent frames (`copyFrameTo(target)`) shown as a stack of slices in 3D.
+- Cube Flow: its own feedback loop on a cube map (`WebGLCubeRenderTarget`, one pass per face). The warp works on directions, so the image crosses edges and corners without a seam. Extends `BaseVisualizer`, not `MilkdropBase`.
 - Poster: flat palette colors, black outlines and halftone, through `preset.comp4` (exact color + coverage instead of glow/ink).
 - Type: a word from the TEXT box (a visualizer with `setText(text)` gets one), or a dropped image/SVG, stamped into the feedback. Saved in localStorage (`vizia.seedText`).
 A preset can add uniforms with `preset.uniforms`, opt out of shapes (`static shapes = null`) and of remix (`static remixable = false`).
@@ -94,7 +95,7 @@ A preset can add uniforms with `preset.uniforms`, opt out of shapes (`static sha
 | 3D GEOMETRY | Spectrum Sphere, Neon Glow Cube, Wireframe Torus |
 | CLASSIC | Waveform Bars, Oscilloscope |
 | PARTICLES | Hyper Speed (starfield), Plasma Dust |
-| EXPERIMENTAL | Liquid Surface, Voxel Pulse, Mirror Me, Finger Paint, Breeder, Time Stack, Poster, Type |
+| EXPERIMENTAL | Liquid Surface, Voxel Pulse, Mirror Me, Finger Paint, Breeder, Time Stack, Cube Flow, Poster, Type |
 | PREZIOTTE | Circle, Chop, Equal, Spin, Diagonal, Icosahedron, Hex Grid |
 | MILKDROP | Tunnel, Spikeball, Mandala, Glowsticks, Paint Spill, Reaction, Liquid Fire, Starburst, Vortex, Echo Hall, Julia, Aurora, Cells, Ripple, Nebula, Scope, Skyline, Spiro, Fireflies, Hypno, Prism, Voice Paint |
 

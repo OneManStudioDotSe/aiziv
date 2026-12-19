@@ -23,6 +23,7 @@ export const VISUALIZERS = [
     { id: 'exp_fingerpaint', name: 'Finger Paint',  group: 'EXPERIMENTAL', load: () => import('./exp_fingerpaint.js') },
     { id: 'exp_breeder',   name: 'Breeder',         group: 'EXPERIMENTAL', load: () => import('./exp_breeder.js') },
     { id: 'exp_timestack', name: 'Time Stack',      group: 'EXPERIMENTAL', load: () => import('./exp_timestack.js') },
+    { id: 'exp_cube',      name: 'Cube Flow',       group: 'EXPERIMENTAL', load: () => import('./exp_cube.js') },
     { id: 'exp_poster',    name: 'Poster',          group: 'EXPERIMENTAL', load: () => import('./exp_poster.js') },
     { id: 'exp_type',      name: 'Type',            group: 'EXPERIMENTAL', load: () => import('./exp_type.js') },
 

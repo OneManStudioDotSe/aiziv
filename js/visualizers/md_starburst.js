@@ -1,13 +1,21 @@
 import { MilkdropBase } from '../core/MilkdropBase.js';
 
-const SHARDS = 28;
+const SHARDS = 48;
 const TAU = Math.PI * 2;
 
 /** Beats fire spinning polygons out of the center; the zoom stretches them into streaks. */
 export default class MilkdropStarburst extends MilkdropBase {
     static preset = {
         decay: 0.925,
-        comp: `vec3 comp(vec2 uv, vec2 p) { return texture2D(uMain, uv).rgb + 0.25 * texture2D(uBlur, uv).rgb; }`,
+        comp: `vec3 comp(vec2 uv, vec2 p) {
+            vec3 c = texture2D(uMain, uv).rgb + 0.25 * texture2D(uBlur, uv).rgb;
+            if (uInk > 0.5) {
+                // On light backgrounds the faint streaks turn into a pale haze: drop them and print the shards solid.
+                float top = max(c.r, max(c.g, c.b));
+                c *= smoothstep(0.03, 0.2, top) * 1.8;
+            }
+            return c;
+        }`,
     };
 
     setup() {
@@ -25,22 +33,23 @@ export default class MilkdropStarburst extends MilkdropBase {
         m.rot = 0.01 * Math.sin(time * 0.4) * speed;
 
         this.sinceBurst += dt;
-        if (isBeat ? this.sinceBurst > 6 : this.sinceBurst > 60) {
+        // Bursts are spaced out so the pool isn't recycled before shards have flown anywhere.
+        if (isBeat ? this.sinceBurst > 20 : this.sinceBurst > 32) {
             this.sinceBurst = 0;
-            const count = isBeat ? 6 + Math.floor(Math.random() * 5) : 3;
+            const count = isBeat ? 5 + Math.floor(Math.random() * 3) : 4;
             for (let n = 0; n < count; n++) this.launch(vol);
         }
 
         for (const shard of this.shards) {
             const mesh = shard.mesh;
             if (shard.life <= 0) { mesh.visible = false; continue; }
-            shard.life -= 0.014 * dt * speed;
+            shard.life -= 0.009 * dt * speed;
             mesh.visible = true;
             mesh.position.x += shard.vx * dt * speed;
             mesh.position.y += shard.vy * dt * speed;
             mesh.rotation.z += shard.spin * dt;
-            mesh.scale.multiplyScalar(Math.pow(1.02, dt));
-            mesh.material.opacity = Math.max(0, shard.life);
+            mesh.scale.multiplyScalar(Math.pow(1.012, dt));
+            mesh.material.opacity = Math.sqrt(Math.max(0, shard.life)); // stays solid, then drops off
         }
 
         for (let i = 0; i < this.ring.count; i++) {
@@ -64,13 +73,13 @@ export default class MilkdropStarburst extends MilkdropBase {
     launch(vol) {
         const shard = this.shards[this.next++ % SHARDS];
         const angle = Math.random() * TAU;
-        const velocity = 0.008 + 0.012 * Math.random() + 0.01 * vol;
+        const velocity = 0.014 + 0.016 * Math.random() + 0.012 * vol;
         shard.life = 1;
         shard.vx = Math.cos(angle) * velocity;
         shard.vy = Math.sin(angle) * velocity;
         shard.spin = (Math.random() - 0.5) * 0.3;
         shard.mesh.position.set(0, 0, 0);
-        shard.mesh.scale.setScalar(0.06 + 0.08 * Math.random());
+        shard.mesh.scale.setScalar(0.08 + 0.1 * Math.random());
         shard.mesh.rotation.z = angle;
         this.paletteColor(this.colorIndex++, shard.mesh.material.color);
     }
