@@ -52,10 +52,13 @@ class App {
             onParamChange: (key, value) => this.setParam(key, value),
             onAutoToggle: () => this.toggleAuto(),
             onShapeChange: (name) => this.setShape(name),
+            onRemix: (on) => this.remix(on),
         });
         this.auto = new AutoRotate({ min: TIMINGS.autoRotateMin, max: TIMINGS.autoRotateMax });
         window.addEventListener('keydown', (e) => {
-            if ((e.key === 'r' || e.key === 'R') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) this.toggleAuto();
+            if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+            if (e.key === 'r' || e.key === 'R') this.toggleAuto();
+            if (e.key === 'm' || e.key === 'M') this.remix(true);
         });
         this.sceneControls = new SceneControls({ camera: this.camera });
         this.fullscreen = new FullscreenToggle({ button: byId('btn-fullscreen') });
@@ -85,6 +88,11 @@ class App {
         this.visualsPanel.setShapes(this.host.shapes, this.host.active?.shape);
     }
 
+    remix(on) {
+        this.host.remix(on);
+        this.visualsPanel.setRemix(this.host.canRemix, this.host.remixed);
+    }
+
     toggleAuto() {
         this.auto.enabled = !this.auto.enabled;
         this.auto.reset();
@@ -105,6 +113,7 @@ class App {
         if (!loaded) return;
         this.visualsPanel.showControls();
         this.visualsPanel.setShapes(this.host.shapes, this.host.active?.shape);
+        this.visualsPanel.setRemix(this.host.canRemix, this.host.remixed);
         this.family = getVisualizer(id).group;
         this.applyParams(this.settings.get(this.family));
     }

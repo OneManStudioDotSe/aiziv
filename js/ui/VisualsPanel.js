@@ -8,11 +8,12 @@ import { byId, h, setPressed } from './dom.js';
  * Callbacks: onSelect(id), onParamChange(key, value), onAutoToggle().
  */
 export class VisualsPanel {
-    constructor({ groups, palettes, backgrounds, speedSteps, params, onSelect, onParamChange, onAutoToggle, onShapeChange }) {
+    constructor({ groups, palettes, backgrounds, speedSteps, params, onSelect, onParamChange, onAutoToggle, onShapeChange, onRemix }) {
         this.groups = groups;
         this.onSelect = onSelect;
         this.onAutoToggle = onAutoToggle;
         this.onShapeChange = onShapeChange;
+        this.onRemix = onRemix;
         this.onParamChange = onParamChange;
         this.activeId = null;
         this.openGroup = null;
@@ -60,6 +61,12 @@ export class VisualsPanel {
         }));
         this.shapeRow.replaceChildren(...this.shapeButtons);
         this.shapeButtons.forEach((btn, i) => setPressed(btn, names[i] === active));
+    }
+
+    /** Shows the REMIX buttons when the visualizer supports it, and marks whether a remix is on. */
+    setRemix(available, on) {
+        this.remixGroup.classList.toggle('hidden', !available);
+        setPressed(this.remixOff, !on);
     }
 
     showControls() {
@@ -162,12 +169,32 @@ export class VisualsPanel {
         this.shapeGroup.classList.add('hidden');
         this.shapeRow = this.shapeGroup.lastChild;
 
+        this.remixOff = h('button', {
+            type: 'button',
+            class: 'step-box toggle-box btn-reset',
+            title: 'Back to the preset as designed',
+            text: 'OFF',
+            onClick: () => this.onRemix?.(false),
+        });
+        this.remixGroup = group('REMIX', 'step-selector', [
+            h('button', {
+                type: 'button',
+                class: 'step-box toggle-box btn-reset',
+                title: 'Remix: roll a random variation of this preset (M)',
+                text: 'NEW',
+                onClick: () => this.onRemix?.(true),
+            }),
+            this.remixOff,
+        ]);
+        this.remixGroup.classList.add('hidden');
+
         this.el.controls.replaceChildren(h('div', { class: 'controls-row' }, [
             group('SPEED', 'step-selector', speed),
             group('PALETTE', 'palette-selector', palette),
             group('BACKGROUND', 'background-selector', background),
             group('AUTO', 'step-selector', [this.autoButton]),
             this.shapeGroup,
+            this.remixGroup,
         ]));
     }
 

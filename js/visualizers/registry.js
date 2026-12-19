@@ -49,6 +49,7 @@ export const VISUALIZERS = [
     { id: 'md_fireflies',  name: 'Fireflies',       group: 'MILKDROP',     load: () => import('./md_fireflies.js') },
     { id: 'md_hypno',      name: 'Hypno',           group: 'MILKDROP',     load: () => import('./md_hypno.js') },
     { id: 'md_prism',      name: 'Prism',           group: 'MILKDROP',     load: () => import('./md_prism.js') },
+    { id: 'md_voice',      name: 'Voice Paint',     group: 'MILKDROP',     load: () => import('./md_voice.js') },
 ];
 
 const byId = new Map();

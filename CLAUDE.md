@@ -1,6 +1,6 @@
 # VIZIA — Audio Visualizer
 
-A high-performance, browser-native audio visualizer with 37 real-time WebGL visualizations driven by Web Audio API. Neo-brutalist UI design. Zero build tooling.
+A high-performance, browser-native audio visualizer with 38 real-time WebGL visualizations driven by Web Audio API. Neo-brutalist UI design. Zero build tooling.
 
 ## Project Structure
 
@@ -66,6 +66,8 @@ Adding a visualizer means one file plus one line in `registry.js`. Name and grou
 
 **Shapes**: a visualizer class can offer `static shapes = [{ name, camera }]`. The visuals panel then shows a SHAPE selector, `VisualizerHost.setShape(name)` applies that shape's camera and calls the visualizer's `setShape(name)`, and the choice carries over to the next visualizer that offers the same shape. `MilkdropBase` offers 2D, TUBE (seen from inside), GLOBE and RELIEF (height follows brightness), so every MILKDROP preset works on all four.
 
+**Remix**: a visualizer with a `remix(on)` method gets REMIX buttons (NEW / OFF) and the M key. `MilkdropBase.remix()` rolls a random variation on top of the preset: extra zoom, spin, wobble, an off-center pivot, a mirror mode (left-right, four-way, kaleidoscope) and a rotated palette. It resets when the visualizer changes.
+
 **Fullscreen**: the last scene-controls button, or the F key, toggles fullscreen on the whole page. The button hides where the browser can't go fullscreen (iPhone Safari).
 
 ## Mandates (from GEMINI.md — non-negotiable)
@@ -85,7 +87,7 @@ Adding a visualizer means one file plus one line in `registry.js`. Name and grou
 | PARTICLES | Hyper Speed (starfield), Plasma Dust |
 | EXPERIMENTAL | Liquid Surface, Voxel Pulse |
 | PREZIOTTE | Circle, Chop, Equal, Spin, Diagonal, Icosahedron, Hex Grid |
-| MILKDROP | Tunnel, Spikeball, Mandala, Glowsticks, Paint Spill, Reaction, Liquid Fire, Starburst, Vortex, Echo Hall, Julia, Aurora, Cells, Ripple, Nebula, Scope, Skyline, Spiro, Fireflies, Hypno, Prism |
+| MILKDROP | Tunnel, Spikeball, Mandala, Glowsticks, Paint Spill, Reaction, Liquid Fire, Starburst, Vortex, Echo Hall, Julia, Aurora, Cells, Ripple, Nebula, Scope, Skyline, Spiro, Fireflies, Hypno, Prism, Voice Paint |
 
 ## Shared Parameters
 

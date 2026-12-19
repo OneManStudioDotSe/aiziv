@@ -3,7 +3,11 @@ import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { BaseVisualizer, disposeTree } from './BaseVisualizer.js';
+import { isVivid, mixHue } from './color.js';
 import { clamp } from './math.js';
+
+const _from = new THREE.Color();
+const _to = new THREE.Color();
 
 /**
  * MilkDrop-style feedback engine. Every frame it:
@@ -135,9 +139,50 @@ export class MilkdropBase extends BaseVisualizer {
 
     /** Linear-space THREE.Color for palette index i (wrapping), written into `target`. */
     paletteColor(i, target = new THREE.Color()) {
-        const hex = this.color(i);
-        // Black can't be drawn with light. In ink mode white comes out black, so draw that instead.
-        return target.setHex(hex === 0x000000 && !this.isDarkBackground ? 0xffffff : hex);
+        return target.setHex(this._drawable(this.color(i + (this._remix?.palette ?? 0))));
+    }
+
+    /** A smooth gradient through the whole palette at t (0–1), using only colors that can be drawn. */
+    gradient(t, target = new THREE.Color()) {
+        const p = this.palette;
+        const scaled = t * p.length;
+        const from = Math.floor(scaled) % p.length;
+        _from.setHex(this._drawable(p[from]));
+        _to.setHex(this._drawable(p[(from + 1) % p.length]));
+        return mixHue(_from, _to, scaled % 1, target);
+    }
+
+    // The image is made of light, so black and dark greys can't be drawn. In ink mode
+    // white comes out black, so draw white wherever the palette asks for a non-color.
+    _drawable(hex) {
+        return !this.isDarkBackground && !isVivid(hex) ? 0xffffff : hex;
+    }
+
+    // --- Remix (called by VisualizerHost) ------------------------------------
+
+    /**
+     * Rolls a random variation of this preset: extra zoom, spin, wobble, an off-center
+     * pivot, a mirror mode and a shuffled palette, layered on top of whatever frame()
+     * sets. remix(false) restores the preset as written.
+     */
+    remix(on = true) {
+        const range = (a, b) => a + Math.random() * (b - a);
+        const pick = (list) => list[Math.floor(Math.random() * list.length)];
+        this._remix = on ? {
+            zoom: range(-0.012, 0.018),
+            rot: range(-0.012, 0.012),
+            warp: range(0, 1.6),
+            cx: range(-0.3, 0.3),
+            cy: range(-0.3, 0.3),
+            mirror: pick([0, 1, 2, 2, 3, 3]), // none, left-right, four-way, kaleidoscope
+            palette: pick([0, 1, 2]),
+        } : null;
+        this._u.uMirror.value = this._remix?.mirror ?? 0;
+        this.onParamsChanged();
+    }
+
+    get remixed() {
+        return !!this._remix;
     }
 
     // --- Morphing (called by VisualizerHost) ---------------------------------
@@ -195,6 +240,8 @@ export class MilkdropBase extends BaseVisualizer {
             uFade: { value: 1 },
             uTile: { value: new THREE.Vector2(1, 1) },
             uRelief: { value: 0 },
+            uMirror: { value: 0 },
+            uBackground: { value: new THREE.Vector3() },
         };
         this._u = shared;
 
@@ -316,6 +363,8 @@ export class MilkdropBase extends BaseVisualizer {
         this.paletteColor(1, u.uC1.value);
         this.paletteColor(2, u.uC2.value);
         u.uInk.value = this.isDarkBackground ? 0 : 1;
+        const bg = this.background;
+        u.uBackground.value.set(((bg >> 16) & 255) / 255, ((bg >> 8) & 255) / 255, (bg & 255) / 255); // as displayed (sRGB)
     }
 
     update({ audio, dt, scaledTime }) {
@@ -328,6 +377,14 @@ export class MilkdropBase extends BaseVisualizer {
         const m = this.motion;
         m.zoom = 1; m.rot = 0; m.dx = 0; m.dy = 0; m.cx = 0; m.cy = 0; m.sx = 1; m.sy = 1; m.warp = 0;
         this.frame(s);
+        const r = this._remix;
+        if (r) {
+            m.zoom *= Math.pow(1 + r.zoom, s.speed);
+            m.rot += r.rot * s.speed;
+            m.warp += r.warp;
+            m.cx += r.cx;
+            m.cy += r.cy;
+        }
         for (const wave of this._waves) wave.commit();
 
         u.uTime.value = s.time;
@@ -524,11 +581,26 @@ void main() {
 const compFragment = (preset) => /* glsl */ `
 ${COMMON}
 uniform vec2 uTile;
-uniform float uRelief;
+uniform float uRelief, uMirror;
+uniform vec3 uBackground;
 ${preset.comp}
 
 void main() {
     vec2 uv = 1.0 - abs(mod(vUv * uTile, 2.0) - 1.0); // mirrored tiling; identity when uTile is 1
+    if (uMirror > 0.5) {
+        // Remix mirrors: 1 left-right, 2 four-way, 3 six-fold kaleidoscope.
+        vec2 q = toP(uv);
+        if (uMirror < 1.5) {
+            q.x = abs(q.x);
+        } else if (uMirror < 2.5) {
+            q = abs(q);
+        } else {
+            float wedge = 3.14159265 / 3.0;
+            float a = abs(mod(atan(q.y, q.x), 2.0 * wedge) - wedge);
+            q = 0.8 * length(q) * vec2(cos(a), sin(a));
+        }
+        uv = toUv(q);
+    }
     vec3 col = max(comp(uv, toP(uv)), 0.0);
     float top = max(col.r, max(col.g, col.b));
     float coverage = clamp(top, 0.0, 1.0);
@@ -537,13 +609,16 @@ void main() {
         float saturation = (top - min(col.r, min(col.g, col.b))) / max(top, 1e-4);
         vec3 ink = col / max(top, 1e-4) * smoothstep(0.0, 0.55, saturation);
         coverage = pow(coverage, 0.55);
-        gl_FragColor = vec4(ink * coverage, coverage);
+        // Encode the ink before multiplying by coverage, or thin ink turns pale.
+        vec3 shown = linearToOutputTexel(vec4(ink, 1.0)).rgb;
+        // Ink close to the background color (orange on yellow, red on pink) is darkened to stand out.
+        shown *= mix(0.3, 1.0, smoothstep(0.25, 0.75, distance(shown, uBackground)));
+        gl_FragColor = vec4(shown * coverage, coverage);
     } else {
-        gl_FragColor = vec4(min(col, 1.0), coverage);
+        gl_FragColor = linearToOutputTexel(vec4(min(col, 1.0), coverage));
     }
     if (uRelief > 0.0 && coverage < 0.03) discard; // empty relief shouldn't hide what's behind it
     gl_FragColor *= uFade;
-    #include <colorspace_fragment>
 }`;
 
 const BLUR_FRAGMENT = /* glsl */ `

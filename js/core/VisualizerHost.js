@@ -117,6 +117,20 @@ export class VisualizerHost extends EventTarget {
         });
     }
 
+    /** True if the active visualizer can make random variations of itself. */
+    get canRemix() {
+        return typeof this.active?.remix === 'function';
+    }
+
+    get remixed() {
+        return !!this.active?.remixed;
+    }
+
+    /** Rolls a new variation of the active visualizer, or restores it with remix(false). */
+    remix(on = true) {
+        if (this.canRemix) this._safely('remix', () => this.active.remix(on));
+    }
+
     update(frame) {
         if (!this.active || this._failed) return;
         try {
