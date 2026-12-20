@@ -116,8 +116,7 @@ body.zen-active .zen-icon {
 .visuals-footer { order: 1; position: sticky; bottom: 0; background: var(--panel-bg); }
 
 .scene-controls-panel {
-    bottom: 1rem; left: 50%;
-    transform: translateX(-50%);
+    bottom: 1rem; left: 1rem;
     width: 222px; /* fits its 8 buttons exactly: 198px content + padding + border */
     display: flex; 
     flex-direction: row !important; /* Back to Horizontal */
@@ -133,12 +132,8 @@ body.zen-active .zen-icon {
     align-items: center;
 }
 
-body.zen-active .scene-controls-panel {
-    transform: translateX(-50%); /* Maintain center anchor */
-}
-
 .stats-panel {
-    bottom: 1rem; left: 1rem;
+    top: 1rem; left: 1rem;
     width: 160px;
     padding: 0.4rem 0.75rem;
     display: flex; 
